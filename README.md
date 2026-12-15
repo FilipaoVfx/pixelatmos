@@ -12,7 +12,7 @@ tech-culture wallpapers.
 - **Tailwind CSS** (neobrutalism design tokens)
 - **Supabase** — Postgres (wallpapers), Storage (images), Auth
 - **OpenRouter** — vision LLM for Visual Protocol
-- Analytics/ads: Google AdSense + Microsoft Clarity (both consent-gated)
+- Analytics: Microsoft Clarity (consent-gated)
 
 ## Quick start
 ```bash
@@ -28,9 +28,9 @@ src/            # app source (pages, layouts, components, features, services, li
 docs/           # documentation
   ├─ architecture/   # editable Excalidraw diagrams (runtime, deploy, tools)
   ├─ product/        # product docs (3D Lab, aesthetic manifesto)
-  └─ seo/            # AdSense/SEO plan + GEO reports
+  └─ seo/            # SEO and GEO reports
 db/             # database schema
-public/         # static assets (ads.txt, robots.txt, favicon, avatar)
+public/         # static assets (robots.txt, favicon, avatar)
 ```
 
 ## Creative tools
@@ -48,5 +48,4 @@ deploys the Worker to pixelatmos.com. See [docs/deploy.md](docs/deploy.md).
 
 ## Documentation
 - Architecture diagrams → [docs/architecture/](docs/architecture/)
-- AdSense / SEO plan → [docs/seo/adsense-seo-plan.md](docs/seo/adsense-seo-plan.md)
 - Product / 3D Lab → [docs/product/3d-lab.md](docs/product/3d-lab.md)

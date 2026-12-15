@@ -22,17 +22,6 @@ describe('public/_headers stays in sync with securityHeaders.ts', () => {
 });
 
 describe('CSP allows what the site actually loads', () => {
-  // A CSP that blocks ad serving would cost real revenue, so the AdSense hosts
-  // are asserted explicitly rather than trusted to survive future edits.
-  it.each([
-    ['pagead2.googlesyndication.com', 'AdSense loader'],
-    ['googleads.g.doubleclick.net', 'ad requests and creative frames'],
-    ['tpc.googlesyndication.com', 'creative rendering'],
-    ['ep1.adtrafficquality.google', 'ad traffic quality beacons'],
-  ])('allows %s (%s)', (host) => {
-    expect(CSP).toContain(host);
-  });
-
   it('keeps the existing third parties working', () => {
     for (const host of ['www.googletagmanager.com', 'clarity.ms', 'supabase.co', 'openrouter.ai', 'fonts.gstatic.com']) {
       expect(CSP).toContain(host);

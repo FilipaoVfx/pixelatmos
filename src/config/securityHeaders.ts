@@ -13,46 +13,14 @@
  * securityHeaders.test.ts, which fails if they drift.
  */
 
-/**
- * AdSense needs more than the loader origin. Ad requests, creative frames and
- * the ad-traffic-quality beacons each come from different Google hosts, so a
- * policy listing only pagead2 blocks ad serving outright.
- */
-const ADSENSE_SCRIPT = [
-  'https://pagead2.googlesyndication.com',
-  'https://partner.googleadservices.com',
-  'https://tpc.googlesyndication.com',
-  'https://www.googletagservices.com',
-  'https://adservice.google.com',
-  'https://googleads.g.doubleclick.net',
-];
-
-const ADSENSE_FRAME = [
-  'https://googleads.g.doubleclick.net',
-  'https://tpc.googlesyndication.com',
-  'https://www.google.com',
-  'https://ep1.adtrafficquality.google',
-  'https://ep2.adtrafficquality.google',
-];
-
-const ADSENSE_CONNECT = [
-  'https://pagead2.googlesyndication.com',
-  'https://googleads.g.doubleclick.net',
-  'https://ep1.adtrafficquality.google',
-  'https://ep2.adtrafficquality.google',
-  'https://csi.gstatic.com',
-];
-
 export const CSP = [
   "default-src 'self'",
-  // Ad creatives pull imagery from arbitrary advertiser hosts, so this stays
-  // broad; it is the one directive AdSense makes impossible to pin down.
   "img-src 'self' data: https: blob:",
-  `script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://www.clarity.ms ${ADSENSE_SCRIPT.join(' ')}`,
+  `script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://www.clarity.ms`,
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com",
-  `connect-src 'self' https://cauitdpbsedajkuodsaf.supabase.co https://openrouter.ai https://*.clarity.ms https://c.bing.com ${ADSENSE_CONNECT.join(' ')}`,
-  `frame-src 'self' ${ADSENSE_FRAME.join(' ')}`,
+  `connect-src 'self' https://cauitdpbsedajkuodsaf.supabase.co https://openrouter.ai https://*.clarity.ms https://c.bing.com`,
+  `frame-src 'self'`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

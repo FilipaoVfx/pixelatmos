@@ -1,9 +1,3 @@
----
-// Cookie consent banner wired to Google Consent Mode v2 (defaults set in the
-// <head> before AdSense). Stores the choice in localStorage; exposes
-// window.cwOpenConsent() so a "Cookie preferences" link can reopen it.
----
-
 <div
   id="cw-consent"
   class="fixed inset-x-0 bottom-0 z-[9999] hidden border-t-2 border-brutal-neon-cyan bg-[#0b0b12]/98 px-4 py-4 backdrop-blur md:px-8"
@@ -13,7 +7,7 @@
 >
   <div class="mx-auto flex max-w-5xl flex-col gap-3 md:flex-row md:items-center md:justify-between">
     <p class="font-mono text-[12px] leading-relaxed text-gray-300">
-      We use cookies for advertising (Google AdSense) and to understand site usage.
+      We use cookies to understand site usage.
       You can accept or reject non-essential cookies. See our
       <a href="/privacy-policy/" class="text-brutal-neon-cyan underline underline-offset-2">Privacy Policy</a>.
     </p>
@@ -40,24 +34,11 @@
     var el = document.getElementById('cw-consent');
     if (!el) return;
 
-    function gtag() { window.dataLayer = window.dataLayer || []; window.dataLayer.push(arguments); }
-
-    function apply(granted) {
-      var v = granted ? 'granted' : 'denied';
-      gtag('consent', 'update', {
-        ad_storage: v,
-        ad_user_data: v,
-        ad_personalization: v,
-        analytics_storage: v,
-      });
-    }
-
     function hide() { el.classList.add('hidden'); }
     function show() { el.classList.remove('hidden'); }
 
     function choose(granted) {
       try { localStorage.setItem(KEY, granted ? 'granted' : 'denied'); } catch (e) {}
-      apply(granted);
       if (granted && typeof window.cwLoadClarity === 'function') window.cwLoadClarity();
       hide();
     }

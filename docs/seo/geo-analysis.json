@@ -2,7 +2,7 @@
   "site": "https://pixelatmos.com",
   "generated": "2026-07-01",
   "pipeline": "eGEOagents",
-  "guardrail": "AdSense-safe: urgency and ranking_emphasis intentionally under-weighted to avoid made-for-ads hype",
+  "guardrail": "Urgency and ranking_emphasis intentionally under-weighted to avoid made-for-ads hype",
   "site_baseline_score": 74,
   "pages": [
     {

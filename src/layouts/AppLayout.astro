@@ -1,5 +1,4 @@
 ---
-import { AD_LOADER_SRC } from '../config/adsense';
 import Sidebar from '../components/layout/Sidebar.astro';
 import { AppTopBar } from '../components/layout/AppTopBar';
 import ConsentBanner from '../components/ConsentBanner.astro';
@@ -85,32 +84,6 @@ const structuredData = {
     {googleSiteVerification && <meta name="google-site-verification" content={googleSiteVerification} />}
     <meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <!-- Google Consent Mode v2 — MUST run before AdSense. Everything denied by
-         default until the user chooses (EEA/UK-safe); a stored choice is applied
-         immediately. Banner UI is in <ConsentBanner />. -->
-    <script is:inline>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){ dataLayer.push(arguments); }
-      gtag('consent', 'default', {
-        ad_storage: 'denied',
-        ad_user_data: 'denied',
-        ad_personalization: 'denied',
-        analytics_storage: 'denied',
-        wait_for_update: 500,
-      });
-      try {
-        if (localStorage.getItem('cw-consent') === 'granted') {
-          gtag('consent', 'update', {
-            ad_storage: 'granted',
-            ad_user_data: 'granted',
-            ad_personalization: 'granted',
-            analytics_storage: 'granted',
-          });
-        }
-      } catch (e) {}
-    </script>
-
-    <script async src={AD_LOADER_SRC} crossorigin="anonymous"></script>
 
     <!-- Microsoft Clarity — loaded ONLY after analytics consent (see ConsentBanner).
          cwLoadClarity() is idempotent; called on load if consent is stored, or by

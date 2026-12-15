@@ -24,7 +24,7 @@ The goal is to:
 - Improve search engine discoverability
 - Increase AI assistant recommendation likelihood
 - Establish authority & trust signals
-- Prepare platform for monetization (Adsense / Affiliates)
+- Prepare platform for monetization (affiliates and sponsorships)
 - Improve crawlability & semantic clarity
 
 ---
