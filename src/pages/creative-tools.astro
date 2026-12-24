@@ -23,6 +23,14 @@ const ACCENT = {
 // Per-tool detail for this page. LABS carries nav-level data (label/href);
 // the longer copy lives here so the nav config stays small.
 const DETAIL: Record<string, { tagline: string; blurb: string; input: string; output: string; local: string; useWhen: string }> = {
+  '/auroglyph/': {
+    tagline: 'You → ASCII',
+    blurb: 'Rebuilds your name, a selfie, a photo or a video out of glowing characters, and records it as a vertical clip.',
+    input: 'Text, camera, photo, video',
+    output: 'MP4 or WebM, PNG',
+    local: 'Fully local',
+    useWhen: 'You want something to post, made from your own name or face.',
+  },
   '/3d-lab/': {
     tagline: 'SVG → 3D',
     blurb: 'Converts an SVG or a short string into interactive 3D geometry. Each shape becomes its own editable layer with its own depth, material and colour.',
@@ -76,7 +84,7 @@ const pillars = [
 const faqs = [
   {
     q: 'Are these tools really free?',
-    a: 'Yes. Every tool on Pixelatmos is free, with no account, no trial and no export watermark.',
+    a: 'Yes. Every tool on Pixelatmos is free, with no account and no trial. Auroglyph clips carry a small signature that you can switch off; nothing else adds a watermark.',
   },
   {
     q: 'Do I need to install anything?',
@@ -84,7 +92,7 @@ const faqs = [
   },
   {
     q: 'Do my files get uploaded?',
-    a: 'The 3D Lab and ASCII Lab process everything on your device — nothing is sent anywhere. Visual Protocol is the exception: it sends your image to an AI model to analyse it, and says so on its page.',
+    a: 'Auroglyph, the 3D Lab and ASCII Lab process everything on your device — nothing is sent anywhere. Visual Protocol is the exception: it sends your image to an AI model to analyse it, and says so on its page.',
   },
   {
     q: 'Can I use the output commercially?',

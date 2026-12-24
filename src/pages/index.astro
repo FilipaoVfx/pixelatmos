@@ -1,6 +1,7 @@
 ---
 export const prerender = true;
 import AppLayout from '../layouts/AppLayout.astro';
+import { LABS } from '../config/labs';
 import { WallpaperService } from '../services/wallpaperService';
 import { wallpaperPath } from '../utils/wallpaper';
 
@@ -19,7 +20,7 @@ const totalDownloads = allWallpapers.reduce((s, w) => s + (w.downloads || 0), 0)
 const totalLikes = allWallpapers.reduce((s, w) => s + (w.likes || 0), 0);
 const wallpaperCount = allWallpapers.length;
 const stats = [
-  { value: '3', label: 'Free tools' },
+  { value: LABS.length.toString(), label: 'Free tools' },
   { value: wallpaperCount.toLocaleString(), label: 'Original wallpapers' },
   { value: totalDownloads.toLocaleString(), label: 'Downloads' },
   { value: totalLikes.toLocaleString(), label: 'Likes' },
@@ -75,8 +76,27 @@ const stats = [
       <a href="/creative-tools/" class="shrink-0 font-brutal text-[11px] font-black uppercase tracking-wide text-brutal-neon-cyan hover:underline">All tools →</a>
     </div>
 
-    <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-      <!-- 3D Lab — flagship tool, listed first -->
+    <div class="grid gap-6 md:grid-cols-2">
+      <!-- Auroglyph -->
+      <a
+        href="/auroglyph/"
+        class="group flex flex-col border-2 border-black bg-brutal-dark-bg shadow-brutal transition-all hover:-translate-y-1 hover:shadow-neon-cyan"
+      >
+        <div class="relative flex h-36 items-center justify-center overflow-hidden border-b-2 border-black bg-[#070a0f]">
+          <div class="aurora-text" aria-hidden="true">{Array.from({ length: 9 }, (_, i) => <div>{'YOURNAME·'.repeat(7).slice(i * 2, i * 2 + 44)}</div>)}</div>
+        </div>
+        <div class="flex flex-1 flex-col p-5">
+          <span class="mb-2 w-fit border border-brutal-neon-cyan/30 bg-brutal-neon-cyan/10 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.15em] text-brutal-neon-cyan">You → ASCII</span>
+          <h3 class="mb-1.5 font-brutal text-lg font-black uppercase tracking-wide text-white">Auroglyph</h3>
+          <p class="mb-4 flex-1 font-mono text-[11px] leading-relaxed text-gray-400">Your name, face or video rebuilt in glowing characters. Record a vertical clip and share it.</p>
+          <span class="flex items-center gap-2 font-brutal text-xs font-black uppercase tracking-wide text-brutal-neon-cyan">
+            Open tool
+            <svg class="transition-transform group-hover:translate-x-1" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          </span>
+        </div>
+      </a>
+
+      <!-- 3D Lab -->
       <a
         href="/3d-lab/"
         class="group flex flex-col border-2 border-black bg-brutal-dark-bg shadow-brutal transition-all hover:-translate-y-1 hover:shadow-neon-yellow"
@@ -239,6 +259,20 @@ const stats = [
     93% { transform: translate(3px, 1px); }
     97% { transform: translate(-2px, -1px); }
   }
+
+  /* Auroglyph preview: a name, lit by a passing curtain of light */
+  .aurora-text {
+    font: 700 12px/1.25 monospace;
+    letter-spacing: 1px;
+    white-space: pre;
+    color: transparent;
+    background: linear-gradient(100deg, #1b2a4a 0%, #00fff9 30%, #ff4fa3 52%, #ffb84d 66%, #1b2a4a 90%) 0 0 / 220% 100%;
+    background-clip: text;
+    -webkit-background-clip: text;
+    animation: aurora-pass 9s ease-in-out infinite alternate;
+  }
+  @keyframes aurora-pass { to { background-position: 100% 0; } }
+  @media (prefers-reduced-motion: reduce) { .aurora-text { animation: none; background-position: 40% 0; } }
 
   /* ASCII live preview */
   .ascii-demo {

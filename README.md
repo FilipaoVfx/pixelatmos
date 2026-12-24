@@ -36,6 +36,7 @@ public/         # static assets (robots.txt, favicon, avatar)
 ## Creative tools
 | Tool | What it does | Runs |
 |------|--------------|------|
+| **Auroglyph** (`/auroglyph`) | Name/camera/photo/video → lit ASCII clip (MP4/WebM/PNG) | 100% in-browser |
 | **3D Lab** (`/3d-lab`) | Text/SVG → interactive 3D (sculpt, export PNG/GLB) | 100% in-browser |
 | **ASCII Lab** (`/ascii-lab`) | Video → ASCII art (HTML/TXT/JSON) | 100% in-browser |
 | **Visual Protocol** (`/visual-protocol`) | Image → structured creative brief | server-assisted (LLM) |

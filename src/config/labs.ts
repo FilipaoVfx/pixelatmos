@@ -23,6 +23,13 @@ export interface Lab {
 
 export const LABS: Lab[] = [
   {
+    label: 'Auroglyph',
+    href: '/auroglyph/',
+    description: 'Name, selfie or video → glowing ASCII clip',
+    accent: 'cyan',
+    icon: 'aurora',
+  },
+  {
     label: 'ASCII Lab',
     href: '/ascii-lab/',
     description: 'Video → ASCII art converter',

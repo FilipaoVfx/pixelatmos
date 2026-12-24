@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Search, LogIn, LogOut, User } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Menu, Search, LogIn, LogOut, User } from 'lucide-react';
 import { AuthModal } from '../AuthModal';
 import { useAuth } from '../../hooks/useAuth';
 
@@ -9,7 +9,15 @@ import { useAuth } from '../../hooks/useAuth';
  */
 export const AppTopBar: React.FC = () => {
   const [isAuthOpen, setIsAuthOpen] = useState(false);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const { user, signOut } = useAuth();
+
+  // Sidebar.astro owns the drawer; it reports back so aria-expanded stays true.
+  useEffect(() => {
+    const onChange = (e: Event) => setIsMenuOpen((e as CustomEvent<boolean>).detail);
+    window.addEventListener('sidebar-change', onChange);
+    return () => window.removeEventListener('sidebar-change', onChange);
+  }, []);
 
   const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (typeof window !== 'undefined') {
@@ -18,9 +26,20 @@ export const AppTopBar: React.FC = () => {
   };
 
   return (
-    <header className="sticky top-0 z-30 flex items-center gap-4 border-b-2 border-white/10 bg-brutal-dark-deeper/95 px-6 py-4 backdrop-blur">
+    <header className="sticky top-0 z-30 flex items-center gap-3 border-b-2 border-white/10 bg-brutal-dark-deeper/95 px-4 py-3 backdrop-blur md:gap-4 md:px-6 md:py-4">
+      <button
+        type="button"
+        aria-label="Open menu"
+        aria-controls="app-sidebar"
+        aria-expanded={isMenuOpen}
+        onClick={() => window.dispatchEvent(new Event('sidebar-toggle'))}
+        className="grid h-11 w-11 shrink-0 place-items-center border-2 border-white/20 text-white transition-colors hover:border-brutal-neon-cyan hover:text-brutal-neon-cyan md:hidden"
+      >
+        <Menu className="h-5 w-5" />
+      </button>
+
       {/* Search */}
-      <div className="relative flex-1 max-w-xl">
+      <div className="relative min-w-0 max-w-xl flex-1">
         <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
         <input
           type="search"

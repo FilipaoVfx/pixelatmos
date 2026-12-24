@@ -1,0 +1,75 @@
+---
+export const prerender = true;
+import AppLayout from '../layouts/AppLayout.astro';
+import { AuroglyphLab } from '../features/auroglyph';
+import FaqSection from '../components/FaqSection.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+
+const title = 'Auroglyph — ASCII Effect for Names, Selfies & Video | Pixelatmos';
+const description =
+  'Turn your name, a selfie, a photo or a video into a glowing ASCII clip, ready for TikTok and Reels. Free, in your browser, with no uploads.';
+const canonicalUrl = 'https://pixelatmos.com/auroglyph/';
+
+const faqs = [
+  { q: 'What is an Auroglyph?', a: 'A vertical clip in which your name or your picture is rebuilt out of thousands of glowing characters. It starts as large letters that multiply until the image appears.' },
+  { q: 'Do my photos or camera feed get uploaded?', a: 'No. The effect is drawn on your own device and your pictures are never sent to a server. The camera turns on only when you tap Camera, and turns off when you switch to another source or leave the page.' },
+  { q: 'What do I get?', a: 'An 8 second vertical video with no sound, and a PNG you can use as a wallpaper. The video is MP4 where the browser supports it, otherwise WebM. Most phones get 1080 × 1920; slower ones get 720 × 1280 to keep it smooth.' },
+  { q: 'Which photos work best?', a: 'One clear subject against a plain background. Busy backgrounds stay visible behind the subject, and very dark photos lose detail.' },
+  { q: 'Can I remove the signature?', a: 'Yes. Untick "Show the symbol count and signature in the clip" before you record. Wallpapers never carry it.' },
+  { q: 'How is it different from ASCII Lab?', a: 'ASCII Lab makes classic single-colour terminal art and exports it as text. Auroglyph keeps color and light, runs live, and gives you a video to share.' },
+];
+---
+
+<AppLayout title={title} description={description}>
+  <script type="application/ld+json" set:html={JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: 'Auroglyph',
+    description,
+    url: canonicalUrl,
+    applicationCategory: 'MultimediaApplication',
+    operatingSystem: 'Web',
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    creator: { '@type': 'Organization', name: 'Pixelatmos', url: 'https://pixelatmos.com' },
+  })} />
+
+  <Breadcrumbs items={[{ name: 'Labs' }, { name: 'Auroglyph' }]} />
+
+  <header class="mb-6 text-center">
+    <h1 class="font-brutal text-2xl font-black uppercase leading-none tracking-tight text-white md:text-3xl">Auroglyph</h1>
+    <p class="mt-2 text-sm text-gray-300">Your name, written in light. The ASCII effect by Pixelatmos.</p>
+  </header>
+
+  <AuroglyphLab client:only="react">
+    <div slot="fallback" class="mx-auto flex items-center justify-center border-[3px] border-brutal-neon-cyan bg-brutal-dark-deeper font-mono text-xs text-gray-400" style="aspect-ratio: 9 / 16; width: max(230px, 35svh); max-width: 100%;">Loading Auroglyph…</div>
+  </AuroglyphLab>
+
+  <!-- The tool is client-only, so this prose is what search engines read. -->
+  <section class="mx-auto mt-14 max-w-3xl">
+    <h2 class="mb-4 font-brutal text-xl font-black uppercase tracking-tight text-white">Turn your name or face into ASCII art</h2>
+    <p class="text-[15px] leading-relaxed text-gray-300">
+      Auroglyph is a free ASCII effect that runs in your browser. Type a name and it becomes a 3D
+      sculpture made of its own letters, with a light you can move. Or use your camera, a photo or a
+      video: it finds the subject, quiets the background and redraws the picture in colored
+      characters. You can even have the picture written with your name.
+    </p>
+  </section>
+
+  <FaqSection items={faqs} />
+
+  <section class="mx-auto mt-12 max-w-3xl">
+    <h2 class="mb-4 font-brutal text-xl font-black uppercase tracking-tight text-white">Related</h2>
+    <div class="grid gap-3 sm:grid-cols-3">
+      {[
+        { href: '/ascii-lab/', t: 'ASCII Lab', d: 'Classic green ASCII, exported as text.' },
+        { href: '/3d-lab/', t: '3D Lab', d: 'Turn SVG or text into a 3D model.' },
+        { href: '/blog/faithful-ascii-art-guide/', t: 'Faithful ASCII art', d: 'How characters turn into tone.' },
+      ].map((l) => (
+        <a href={l.href} class="group border-2 border-black bg-brutal-dark-bg p-4 shadow-brutal-sm transition-transform hover:-translate-y-0.5">
+          <h3 class="font-brutal text-sm font-black uppercase tracking-wide text-white group-hover:text-brutal-neon-cyan">{l.t}</h3>
+          <p class="mt-1 font-mono text-[11px] leading-relaxed text-gray-400">{l.d}</p>
+        </a>
+      ))}
+    </div>
+  </section>
+</AppLayout>

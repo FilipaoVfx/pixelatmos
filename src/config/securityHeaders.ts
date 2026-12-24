@@ -38,5 +38,6 @@ export const SECURITY_HEADERS: Record<string, string> = {
   'X-Frame-Options': 'SAMEORIGIN',
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
-  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), interest-cohort=()',
+  // camera is same-origin only: Auroglyph asks for it when the visitor taps Camera.
+  'Permissions-Policy': 'camera=(self), microphone=(), geolocation=(), interest-cohort=()',
 };
