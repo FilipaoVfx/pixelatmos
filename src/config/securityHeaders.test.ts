@@ -30,7 +30,7 @@ describe('Permissions-Policy', () => {
 
 describe('CSP allows what the site actually loads', () => {
   it('keeps the existing third parties working', () => {
-    for (const host of ['www.googletagmanager.com', 'clarity.ms', 'supabase.co', 'openrouter.ai', 'fonts.gstatic.com']) {
+    for (const host of ['www.googletagmanager.com', 'clarity.ms', 'supabase.co', 'openrouter.ai', 'fonts.gstatic.com', 'static.cloudflareinsights.com', 'https://cloudflareinsights.com']) {
       expect(CSP).toContain(host);
     }
   });
