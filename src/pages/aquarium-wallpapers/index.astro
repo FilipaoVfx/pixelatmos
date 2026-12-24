@@ -54,8 +54,8 @@ const schema = {
 
     <section>
       <h2 class="font-brutal text-xl font-black uppercase tracking-tight text-white">Planted tanks</h2>
-      <p class="mb-5 mt-1 text-[14px] text-gray-400">Three aquascapes, three bettas.</p>
-      <div class="grid gap-5 lg:grid-cols-3">
+      <p class="mb-5 mt-1 text-[14px] text-gray-400">Four tanks, four bettas.</p>
+      <div class="grid gap-5 sm:grid-cols-2">
         {tanks.map((i, n) => <LiveCard href={i.page} name={i.name} summary={i.summary} poster={i.poster} preview={i.preview} eager={n < 2} />)}
       </div>
     </section>
