@@ -3,6 +3,7 @@
  * and the full list of everything that can run as a live wallpaper or on a
  * projector. The bettas have their own engine and data in bettas.ts.
  */
+import { ATMOSPHERES, STONE_PIECES } from './minerals';
 import { BETTAS, bettaPath, livePath, posterPath, previewPath, sharePath } from './bettas';
 
 export interface PieceOption {
@@ -18,12 +19,15 @@ export interface LivePiece {
   slug: string;
   name: string;
   kind: string;
+  group: 'duet' | 'atmosphere' | 'geode' | 'stone';
   summary: string;
   about: [string, string];
   facts: { label: string; value: string }[];
   /** Player file and, for pages that hold several works, which one. */
   player: { file: string; work?: string };
   options: PieceOption[];
+  /** The light follows the pointer. */
+  pointer?: boolean;
 }
 
 const STYLE: PieceOption = {
@@ -33,11 +37,12 @@ const STYLE: PieceOption = {
   values: [{ id: 'silk', label: 'Silk' }, { id: 'classic', label: 'Classic' }],
 };
 
-export const PIECES: LivePiece[] = [
+const FIRST: LivePiece[] = [
   {
     slug: 'romeo-and-juliet',
     name: 'Romeo & Juliet',
     kind: 'Betta duet',
+    group: 'duet',
     summary: 'A crimson and a pearl betta dance under moonlight, trailing ink through the water.',
     about: [
       'Two long-finned bettas, one crimson and one pearl, circle, chase and wrap around each other in dark water. Their fins push a simulated fluid, so every turn leaves a swirl of ink that keeps moving after they pass.',
@@ -58,6 +63,7 @@ export const PIECES: LivePiece[] = [
     slug: 'falling-geodes',
     name: 'Falling Geodes',
     kind: 'Geode',
+    group: 'geode',
     summary: 'Rough stones fall through the dark and crack open to show glowing crystal inside.',
     about: [
       'Plain gray stones drift down, turning slowly. Now and then one splits in two and the crystal inside lights up the rest: amethyst, blue, green, amber or rose. Time slows for a moment when a large one opens.',
@@ -75,6 +81,7 @@ export const PIECES: LivePiece[] = [
     slug: 'inside-the-geode',
     name: 'Inside the Geode',
     kind: 'Geode',
+    group: 'geode',
     summary: 'A slow flight through a tunnel of crystal, following a light that stays just ahead.',
     about: [
       'The camera travels through the inside of a geode with crystal on every side. A small light moves ahead of it, and the facets catch its glow as you pass.',
@@ -92,6 +99,7 @@ export const PIECES: LivePiece[] = [
     slug: 'endless-agate',
     name: 'Endless Agate',
     kind: 'Geode',
+    group: 'geode',
     summary: 'The bands of a cut agate open one inside another in a zoom that never reaches the center.',
     about: [
       'A cut agate shows rings of color around a hollow. Here each ring opens to reveal another, and another inside that, so you keep moving toward a center that never arrives.',
@@ -106,6 +114,8 @@ export const PIECES: LivePiece[] = [
     options: [STYLE],
   },
 ];
+
+export const PIECES: LivePiece[] = [FIRST[0], ...ATMOSPHERES, ...FIRST.slice(1), ...STONE_PIECES];
 
 export const piecePath = (slug: string) => `/live-wallpapers/${slug}/`;
 export const artPath = (slug: string, extension: 'webp' | 'jpg' | 'mp4') => `/live-art/${slug}.${extension}`;

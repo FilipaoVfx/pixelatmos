@@ -14,7 +14,12 @@ const SITE = 'https://pixelatmos.com';
 const url = `${SITE}${piecePath(piece.slug)}`;
 const title = `${piece.name} — ASCII Art Live Wallpaper | Pixelatmos`;
 const description = `${piece.summary} An animated ASCII art wallpaper for desktop, TV and projector. Free.`;
-const others = LIVE_ITEMS.filter((i) => i.slug !== piece.slug && i.dark).slice(0, 3);
+// Neighbours from the same group, so pages of a group link to each other.
+const family = PIECES.filter((p) => p.group === piece.group);
+const circle = family.length > 3 ? family : PIECES.filter((p) => p.group !== 'stone');
+const place = circle.indexOf(piece);
+const others = [1, 2, 3].map((n) => LIVE_ITEMS.find((i) => i.slug === circle[(place + n) % circle.length].slug)!);
+const mineral = piece.group !== 'duet';
 
 const schema = {
   '@context': 'https://schema.org',
@@ -51,7 +56,7 @@ const schema = {
 <AppLayout title={title} description={description} image={artPath(piece.slug, 'jpg')}>
   <script type="application/ld+json" set:html={JSON.stringify(schema)} />
   <div class="mx-auto max-w-5xl">
-    <Breadcrumbs items={[{ name: 'Live wallpapers', href: '/live-wallpapers/' }, { name: piece.name }]} />
+    <Breadcrumbs items={[{ name: 'Live wallpapers', href: '/live-wallpapers/' }, ...(mineral ? [{ name: 'Minerals', href: '/mineral-wallpapers/' }] : []), { name: piece.name }]} />
     <h1 class="mb-5 mt-2 font-brutal text-2xl font-black uppercase leading-none tracking-tight text-white md:text-4xl">
       {piece.name} <span class="block pt-2 text-base text-gray-400 md:text-xl">ASCII art live wallpaper</span>
     </h1>
@@ -69,6 +74,7 @@ const schema = {
         </dl>
         <p class="mt-5 text-[15px] leading-relaxed text-gray-300">
           Everything you see is made of characters. We call this kind of moving, lit ASCII art an <a class="text-brutal-neon-cyan underline" href="/ascii-art/">auroglyph</a>.
+          {mineral && <> See <a class="text-brutal-neon-cyan underline" href="/mineral-wallpapers/">what each mineral does with light</a>.</>}
         </p>
       </section>
       <section>

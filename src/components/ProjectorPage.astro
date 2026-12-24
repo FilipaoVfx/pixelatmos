@@ -34,9 +34,9 @@ const COPY = {
     head: ['Moment', 'Project this', 'Why it works'],
     what: [
       ['Dinner or drinks', 'romeo-and-juliet', 'Slow, warm and never the same twice'],
-      ['A party', 'falling-geodes', 'Stones light up the room as they open'],
-      ['A whole wall', 'inside-the-geode', 'Fills the edges and adds depth'],
-      ['Falling asleep', 'endless-agate', 'Steady movement with no sudden events'],
+      ['A party', 'bismuth-city', 'Bright metal terraces that keep changing color'],
+      ['A whole wall', 'labrador-aurora', 'Northern lights and their reflection, edge to edge'],
+      ['Falling asleep', 'lapis-night', 'A slow blue sky with no sudden events'],
       ['A room with some light', 'black-orchid', 'Strong dark outline on a light ground'],
     ],
     sizeTitle: 'How big will the picture be?',
@@ -47,7 +47,7 @@ const COPY = {
     all: 'See all live pieces →', allHref: '/live-wallpapers/',
     faqTitle: 'Projector questions',
     faqs: [
-      { q: 'What can I project on my wall besides movies?', a: 'Moving art, slow ambient scenes, a virtual window, a clock or an aquarium. On this page you can project ASCII art pieces for free: two dancing betta fish, glowing geodes, a crystal tunnel or an endless agate.' },
+      { q: 'What can I project on my wall besides movies?', a: 'Moving art, slow ambient scenes, a virtual window, a clock or an aquarium. On this page you can project ASCII art pieces for free: two dancing betta fish, northern lights, an amethyst cave or a night sky of lapis lazuli.' },
       { q: 'Do I need software for projection mapping?', a: 'Not for a flat surface. Projector Stage fits the picture to a wall, door or box by its four corners, in the browser. For several surfaces at once or curved objects you need dedicated mapping software.' },
       { q: 'Can I project on a wall without a screen?', a: 'Yes. A smooth, matte, white or light gray wall works well for art. Texture and color show through more in films than in glowing characters on black.' },
       { q: 'How many lumens do I need for ambient visuals?', a: 'Less than for films in daylight. In a dark room a small portable projector is enough for these pieces. If the room has lamps on or daylight, choose one of the light visuals or a brighter projector.' },
@@ -74,9 +74,9 @@ const COPY = {
     head: ['Momento', 'Proyecta', 'Por qué funciona'],
     what: [
       ['Una cena', 'romeo-and-juliet', 'Lento, cálido y siempre distinto'],
-      ['Una fiesta', 'falling-geodes', 'Las piedras iluminan la sala al abrirse'],
-      ['Una pared entera', 'inside-the-geode', 'Llena los bordes y da profundidad'],
-      ['Para dormir', 'endless-agate', 'Movimiento constante, sin sobresaltos'],
+      ['Una fiesta', 'bismuth-city', 'Terrazas de metal que cambian de color sin parar'],
+      ['Una pared entera', 'labrador-aurora', 'Auroras boreales y su reflejo, de borde a borde'],
+      ['Para dormir', 'lapis-night', 'Un cielo azul y lento, sin sobresaltos'],
       ['Una sala con algo de luz', 'black-orchid', 'Silueta oscura y fuerte sobre fondo claro'],
     ],
     sizeTitle: '¿De qué tamaño saldrá la imagen?',
@@ -87,7 +87,7 @@ const COPY = {
     all: 'Ver todas las obras (en inglés) →', allHref: '/live-wallpapers/',
     faqTitle: 'Preguntas sobre proyectores',
     faqs: [
-      { q: '¿Qué puedo proyectar en la pared además de películas?', a: 'Arte en movimiento, escenas de ambiente, una ventana virtual, un reloj o un acuario. En esta página puedes proyectar gratis obras de arte ASCII: dos peces betta que danzan, geodas que brillan, un túnel de cristal o un ágata infinita.' },
+      { q: '¿Qué puedo proyectar en la pared además de películas?', a: 'Arte en movimiento, escenas de ambiente, una ventana virtual, un reloj o un acuario. En esta página puedes proyectar gratis obras de arte ASCII: dos peces betta que danzan, auroras boreales, una cueva de amatista o un cielo nocturno de lapislázuli.' },
       { q: '¿Necesito un programa para hacer projection mapping?', a: 'Para una superficie plana, no. Projector Stage ajusta la imagen a una pared, una puerta o una caja por sus cuatro esquinas, desde el navegador. Para varias superficies a la vez u objetos curvos sí hace falta un programa especializado.' },
       { q: '¿Puedo proyectar en la pared sin pantalla?', a: 'Sí. Una pared lisa y mate, blanca o gris claro, funciona bien para arte. La textura y el color de la pared se notan más en una película que en caracteres brillantes sobre negro.' },
       { q: '¿Cuántos lúmenes necesito para visuales de ambiente?', a: 'Menos que para ver películas de día. En una sala oscura basta un proyector portátil pequeño. Si hay lámparas encendidas o luz natural, elige uno de los visuales claros o un proyector más potente.' },
@@ -129,7 +129,7 @@ const schema = {
 };
 ---
 
-<AppLayout title={t.title} description={t.description} image={artPath('falling-geodes', 'jpg')} lang={lang} alternates={PATHS}>
+<AppLayout title={t.title} description={t.description} image={artPath('labrador-aurora', 'jpg')} lang={lang} alternates={PATHS}>
   <script type="application/ld+json" set:html={JSON.stringify(schema)} />
   <div class="mx-auto max-w-5xl">
     <Breadcrumbs items={[{ name: t.crumb }]} />

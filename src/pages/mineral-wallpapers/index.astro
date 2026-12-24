@@ -1,0 +1,95 @@
+---
+export const prerender = true;
+import AppLayout from '../../layouts/AppLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import FaqSection from '../../components/FaqSection.astro';
+import LiveCard from '../../components/LiveCard.astro';
+import { artPath, LIVE_ITEMS, PIECES, piecePath } from '../../data/live-art';
+import { STONES } from '../../data/minerals';
+
+const SITE = 'https://pixelatmos.com';
+const items = (group: string) => LIVE_ITEMS.filter((i) => PIECES.some((p) => p.slug === i.slug && p.group === group));
+const atmospheres = items('atmosphere');
+const stones = items('stone');
+const geodes = items('geode');
+const all = [...atmospheres, ...stones, ...geodes];
+const title = 'Crystal & Gemstone Live Wallpapers — Free | Pixelatmos';
+const description = `${all.length} animated mineral wallpapers: opal storms, amethyst caves, star sapphires, diamonds and geodes, drawn in ASCII art. For desktop, TV and projector. Free.`;
+
+const faqs = [
+  { q: 'Which gemstones change color?', a: 'Alexandrite looks green in daylight and red under a warm bulb. Labradorite, black opal, moonstone, star sapphire and tiger\'s eye also change as they move, because their color or glow depends on the angle of the light.' },
+  { q: 'What gemstone has a star in it?', a: 'Star sapphire and star ruby. Fine rutile needles inside the stone cross at 120 degrees and reflect a six-rayed star that moves with the light. This is called asterism.' },
+  { q: 'What is the rainbow metal crystal that looks like stairs?', a: 'Bismuth. Its edges grow faster than its faces, which leaves square steps, and a thin film of oxide gives it rainbow colors. Crystals like that are usually grown in a laboratory.' },
+  { q: 'What is a trapiche emerald?', a: 'An emerald with a dark wheel of six spokes, caused by material trapped between its growth sectors. Colombia is its classic source. Unlike a star sapphire, the spokes are part of the stone and do not move with the light.' },
+  { q: 'Are these wallpapers scientifically accurate?', a: 'Each one is based on how the real mineral handles light, with some artistic license. The colored flashes of the diamond are exaggerated, and the malachite rings and bismuth colors move, which they do not do in a real stone.' },
+  { q: 'Can I use a crystal live wallpaper on my computer or wall?', a: 'Yes. Copy the live link of any piece into Lively Wallpaper, a free Windows app, or open it in Projector Stage to fit it to a wall. All of them are free for personal use.' },
+];
+
+const schema = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: 'Crystal and gemstone live wallpapers',
+  description,
+  url: `${SITE}/mineral-wallpapers/`,
+  isPartOf: { '@type': 'CollectionPage', url: `${SITE}/live-wallpapers/`, name: 'ASCII art live wallpapers' },
+  about: { '@id': `${SITE}/auroglyph/#term` },
+  mainEntity: {
+    '@type': 'ItemList',
+    numberOfItems: all.length,
+    itemListElement: all.map((i, n) => ({ '@type': 'ListItem', position: n + 1, name: i.name, url: `${SITE}${i.page}`, image: `${SITE}${i.poster}` })),
+  },
+};
+const sections = [
+  { title: 'Mineral atmospheres', text: 'Whole worlds built on the way one mineral handles light.', list: atmospheres, columns: 'sm:grid-cols-2 lg:grid-cols-3' },
+  { title: 'Sixteen stones', text: 'One mineral at a time. On a computer, your pointer moves the light.', list: stones, columns: 'grid-cols-2 lg:grid-cols-4' },
+  { title: 'Geodes', text: 'Plain outside, crystal inside.', list: geodes, columns: 'sm:grid-cols-2 lg:grid-cols-3' },
+];
+---
+
+<AppLayout title={title} description={description} image={artPath('opal-storm', 'jpg')}>
+  <script type="application/ld+json" set:html={JSON.stringify(schema)} />
+  <div class="mx-auto max-w-6xl">
+    <Breadcrumbs items={[{ name: 'Live wallpapers', href: '/live-wallpapers/' }, { name: 'Minerals' }]} />
+    <header class="mb-10 mt-2 max-w-3xl">
+      <h1 class="font-brutal text-3xl font-black uppercase leading-none tracking-tight text-white md:text-5xl">Crystal and gemstone live wallpapers</h1>
+      <p class="mt-4 text-[15px] leading-relaxed text-gray-300">
+        A stone does not move, but light inside it does. These {all.length} animated wallpapers are built on what each
+        mineral does with light: opals that switch color, sapphires that hold a star, bismuth that wears a rainbow.
+        Everything is drawn live in text characters.
+      </p>
+    </header>
+
+    {sections.map((s, n) => (
+      <section class="mb-14">
+        <h2 class="font-brutal text-xl font-black uppercase tracking-tight text-white">{s.title}</h2>
+        <p class="mb-5 mt-1 text-[14px] text-gray-400">{s.text}</p>
+        <div class={`grid gap-4 md:gap-5 ${s.columns}`}>
+          {s.list.map((i, k) => <LiveCard href={i.page} name={i.name} summary={i.summary} poster={i.poster} preview={i.preview} eager={n === 0 && k < 2} />)}
+        </div>
+      </section>
+    ))}
+
+    <section>
+      <h2 class="mb-4 font-brutal text-xl font-black uppercase tracking-tight text-white">What each stone does with light</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full border-collapse text-left text-[14px] text-gray-300">
+          <thead><tr class="border-b-2 border-white/20 text-white"><th class="py-2 pr-4 font-semibold">Stone</th><th class="py-2 pr-4 font-semibold">Effect</th><th class="py-2 font-semibold">Why it happens</th></tr></thead>
+          <tbody>
+            {STONES.map((s) => (
+              <tr class="border-b border-white/10 align-top">
+                <th scope="row" class="whitespace-nowrap py-2.5 pr-4 font-semibold"><a class="text-brutal-neon-cyan hover:underline" href={piecePath(s.slug)}>{s.name}</a></th>
+                <td class="py-2.5 pr-4 text-white">{s.effect}</td>
+                <td class="min-w-[16rem] py-2.5">{s.why}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="mt-4 max-w-3xl text-[13px] text-gray-400">
+        Learn more in the GIA's <a class="underline" href="https://www.gia.edu/gems-gemology-summary-guide-to-phenomenal-gems" rel="noopener">guide to phenomenal gems</a>.
+      </p>
+    </section>
+
+    <FaqSection items={faqs} />
+  </div>
+</AppLayout>

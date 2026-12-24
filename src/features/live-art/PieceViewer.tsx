@@ -219,9 +219,9 @@ export function PieceViewer({ slug }: { slug: string }) {
   return (
     <div>
       <div ref={boxRef} className="aspect-[4/5] w-full overflow-hidden border-2 border-black bg-black shadow-brutal md:aspect-video">
-        <iframe ref={frameRef} src={src} title={`${piece.name}. ${piece.summary}`} tabIndex={-1} className="pointer-events-none block h-full w-full max-w-none border-0" />
+        <iframe ref={frameRef} src={src} title={`${piece.name}. ${piece.summary}`} tabIndex={-1} className={`block h-full w-full max-w-none border-0 ${piece.pointer ? 'pointer-events-none [@media(hover:hover)]:pointer-events-auto' : 'pointer-events-none'}`} />
       </div>
-      <p className="mt-3 font-mono text-[12px] text-gray-400">Nothing to press. Go full screen and let it play.</p>
+      <p className="mt-3 font-mono text-[12px] text-gray-400">{piece.pointer ? 'On a computer, move your pointer to turn the light.' : 'Nothing to press. Go full screen and let it play.'}</p>
 
       <div className="mt-5 grid gap-5 lg:grid-cols-2">
         <div className="flex flex-col gap-4">
