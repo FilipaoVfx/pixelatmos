@@ -13,7 +13,8 @@ export default defineConfig({
     tailwind({
       applyBaseStyles: false, // We'll import our own base styles
     }),
-    sitemap(),
+    // /live/ holds bare players for wallpaper apps; their full pages are listed instead.
+    sitemap({ filter: (page) => !page.includes('/live/') }),
     partytown({
       config: {
         forward: ["dataLayer.push"],

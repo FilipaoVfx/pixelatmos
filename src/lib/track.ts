@@ -13,7 +13,12 @@ export type TrackEvent =
   | 'auroglyph_record'
   | 'auroglyph_share'
   | 'auroglyph_save_clip'
-  | 'auroglyph_save_wallpaper';
+  | 'auroglyph_save_wallpaper'
+  | 'betta_name'
+  | 'betta_fullscreen'
+  | 'betta_copy_link'
+  | 'betta_still'
+  | 'betta_loop';
 
 type Clarity = (method: 'event', name: string) => void;
 

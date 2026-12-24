@@ -1,0 +1,37 @@
+---
+/**
+ * Only the fish, filling the window: the address people paste into a live
+ * wallpaper app. No layout, analytics or cookie banner, and kept out of search
+ * so the full page is the one that ranks. A name can follow the #.
+ */
+export const prerender = true;
+import { BettaViewer } from '../../features/bettas';
+import { BETTAS, bettaPath, type Betta } from '../../data/bettas';
+import '../../index.css';
+
+export function getStaticPaths() {
+  return BETTAS.map((betta) => ({ params: { slug: betta.slug }, props: { betta } }));
+}
+const { betta } = Astro.props as { betta: Betta };
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex, follow" />
+    <link rel="canonical" href={`https://pixelatmos.com${bettaPath(betta.slug)}`} />
+    <link rel="icon" type="image/x-icon" href="/iconCulture.ico" />
+    <title>{betta.name} — Pixelatmos</title>
+  </head>
+  <body class="live">
+    <BettaViewer slug={betta.slug} bare client:only="react" />
+  </body>
+</html>
+
+<style is:global>
+  body.live { margin: 0; background: #000; overflow: hidden; }
+  /* The site-wide grain and scanlines would sit on top of the piece. */
+  body.live::before, body.live::after { content: none; }
+</style>

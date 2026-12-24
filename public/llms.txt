@@ -33,6 +33,7 @@ otherwise — files are processed in the browser and not uploaded.
 
 ## Wallpapers
 
+- [Betta Fish Live Wallpapers](https://pixelatmos.com/betta-wallpapers/): Six animated betta fish wallpapers drawn live in characters: golden halfmoon, koi plakat, violet crowntail, dalmatian plakat, turquoise veiltail and red halfmoon with mirror. They react to the pointer, can be drawn with a visitor's name, and can be used as a live Windows background through Lively Wallpaper, saved as a 3840×2160 or phone picture, or recorded as a 12 second loop. Free for personal use.
 - [Wallpapers](https://pixelatmos.com/wallpapers/): Original tech, cyberpunk, dark and abstract wallpapers in WebP, free to download.
 
 ## About

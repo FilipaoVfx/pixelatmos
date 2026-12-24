@@ -1,0 +1,99 @@
+---
+export const prerender = true;
+import AppLayout from '../../layouts/AppLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import FaqSection from '../../components/FaqSection.astro';
+import BettaCard from '../../components/BettaCard.astro';
+import { BETTAS, bettaPath, posterPath, sharePath } from '../../data/bettas';
+
+const SITE = 'https://pixelatmos.com';
+const title = 'Betta Fish Live Wallpapers — Free & Animated | Pixelatmos';
+const description =
+  'Six animated betta fish wallpapers drawn live in glowing characters. Feed them, add your name, use them as a live desktop background or save a 4K picture. Free.';
+
+const faqs = [
+  { q: 'What is a betta fish live wallpaper?', a: 'It is a background that moves. In this collection each betta swims in real time inside your browser and reacts to your pointer, so it is never the same twice. You can also save it as a still picture or a short video loop.' },
+  { q: 'How do I set a live betta wallpaper on Windows?', a: 'Install Lively Wallpaper, a free and open source app for Windows 10 and 11. On any betta page choose "Copy live wallpaper link", then add that link in Lively as a new wallpaper. If you prefer a video, choose "Record loop" and add the saved file instead.' },
+  { q: 'Can I use them on a phone?', a: 'Yes. Choose "Phone", then "Save picture" for a still background. "Record loop" saves a vertical video, which you can use on Android phones and apps that accept video wallpapers. On iPhone, use the still picture.' },
+  { q: 'Can I put my name in the wallpaper?', a: 'Yes. Type a name on any betta page and the fish and the water are redrawn with its letters. The live link and the downloads keep it.' },
+  { q: 'Are these photos of real bettas?', a: 'No. Each fish is drawn live by code: its body, fins and scales are calculated for every frame and then turned into characters. The tail shapes and color patterns follow real betta varieties.' },
+  { q: 'Are the betta wallpapers free?', a: 'Yes, free for personal use, with no account and no watermark. See the license page for commercial use.' },
+];
+
+const collection = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: 'Betta fish live wallpapers',
+  description,
+  url: `${SITE}/betta-wallpapers/`,
+  isPartOf: { '@id': `${SITE}/#website` },
+  mainEntity: {
+    '@type': 'ItemList',
+    numberOfItems: BETTAS.length,
+    itemListElement: BETTAS.map((b, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: b.name,
+      url: `${SITE}${bettaPath(b.slug)}`,
+      image: `${SITE}${posterPath(b.slug)}`,
+    })),
+  },
+};
+---
+
+<AppLayout title={title} description={description} image={sharePath('golden-halfmoon')}>
+  <script type="application/ld+json" set:html={JSON.stringify(collection)} />
+  <div class="mx-auto max-w-6xl">
+    <Breadcrumbs items={[{ name: 'Wallpapers', href: '/wallpapers/' }, { name: 'Live bettas' }]} />
+
+    <header class="mb-8 mt-2 max-w-3xl">
+      <h1 class="font-brutal text-3xl font-black uppercase leading-none tracking-tight text-white md:text-5xl">Betta fish live wallpapers</h1>
+      <p class="mt-4 text-[15px] leading-relaxed text-gray-300">
+        These are six animated betta fish wallpapers, drawn live in glowing characters. They follow
+        your pointer, eat when you tap and flare when you hold. Use them as a live desktop background,
+        fill a TV with one, or save a 4K picture. They are free and need no account.
+      </p>
+    </header>
+
+    <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {BETTAS.map((betta, i) => <BettaCard betta={betta} heading="h2" eager={i < 2} />)}
+    </div>
+
+    <section class="mt-14 max-w-3xl">
+      <h2 class="mb-4 font-brutal text-xl font-black uppercase tracking-tight text-white">Set one as your live wallpaper on Windows</h2>
+      <ol class="grid list-decimal gap-2 pl-5 text-[15px] leading-relaxed text-gray-300 marker:font-bold marker:text-brutal-neon-cyan">
+        <li>Install <a class="text-brutal-neon-cyan underline" href="https://apps.microsoft.com/detail/9mz65sw8n7hj" rel="noopener">Lively Wallpaper</a>, free for Windows 10 and 11.</li>
+        <li>Open a betta, type your name if you want it in the picture, and choose "Copy live wallpaper link".</li>
+        <li>In Lively, add a wallpaper and paste the link.</li>
+      </ol>
+    </section>
+
+    <section class="mt-14 max-w-3xl">
+      <h2 class="mb-4 font-brutal text-xl font-black uppercase tracking-tight text-white">Which betta is which?</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full border-collapse text-left text-[14px] text-gray-300">
+          <thead>
+            <tr class="border-b-2 border-white/20 font-brutal text-xs uppercase tracking-wide text-white">
+              <th class="py-2 pr-4">Wallpaper</th><th class="py-2 pr-4">Tail</th><th class="py-2">Colors</th>
+            </tr>
+          </thead>
+          <tbody>
+            {BETTAS.map((b) => (
+              <tr class="border-b border-white/10">
+                <th scope="row" class="py-2.5 pr-4 font-semibold"><a class="text-brutal-neon-cyan hover:underline" href={bettaPath(b.slug)}>{b.name}</a></th>
+                <td class="py-2.5 pr-4">{b.facts[0].value}</td>
+                <td class="py-2.5">{b.facts[2].value}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <FaqSection items={faqs} />
+
+    <p class="mx-auto mt-10 max-w-3xl text-[15px] text-gray-300">
+      Want your own face or name in glowing characters? Try <a class="text-brutal-neon-cyan underline" href="/auroglyph/">Auroglyph</a>.
+    </p>
+  </div>
+</AppLayout>
