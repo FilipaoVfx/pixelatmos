@@ -19,6 +19,9 @@ export const CSP = [
   `script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://www.clarity.ms`,
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com",
+  // blob: is how ASCII Lab reads the visitor's own video; without it media-src
+  // falls back to default-src and every upload is blocked.
+  "media-src 'self' blob:",
   `connect-src 'self' https://cauitdpbsedajkuodsaf.supabase.co https://openrouter.ai https://*.clarity.ms https://c.bing.com`,
   `frame-src 'self'`,
   "object-src 'none'",

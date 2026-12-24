@@ -7,14 +7,14 @@ import Breadcrumbs from '../components/Breadcrumbs.astro';
 
 const faqs = [
   { q: 'Is ASCII Lab free?', a: 'Yes — it is free and browser-based, with no account or signup required.' },
-  { q: 'Do my videos or images upload anywhere?', a: 'No. Conversion runs entirely in your browser; your media is processed locally and never uploaded to a server.' },
-  { q: 'What can I convert?', a: 'Images and video. You control the character set, FPS and resolution, with a real-time preview.' },
-  { q: 'What formats can I export?', a: 'Animated GIF, MP4 video, or self-contained HTML.' },
+  { q: 'Do my videos upload anywhere?', a: 'No. Conversion runs entirely in your browser; your video is processed locally and never uploaded to a server.' },
+  { q: 'What can I convert?', a: 'MP4 or WebM video, up to 10 seconds and 25 MB. You control the character set, FPS and resolution, and preview the animation before exporting.' },
+  { q: 'What formats can I export?', a: 'A self-contained HTML player, plain text (TXT), or JSON with every frame.' },
   { q: 'How do I get a result faithful to the original?', a: 'Use a high-contrast source and pick a character ramp that matches its tones. Our guide "Making Faithful ASCII Art" walks through the settings.' },
 ];
 
 const title = "ASCII Lab — Convert Video to ASCII Art | Pixelatmos";
-const description = "Transform any video into animated ASCII art in your browser. Customize character sets, FPS and resolution. Export as GIF, MP4 or HTML. Free experimental tool.";
+const description = "Transform a short video into animated ASCII art in your browser. Customize character sets, FPS and resolution. Export as HTML, TXT or JSON. Free experimental tool.";
 const canonicalUrl = "https://pixelatmos.com/ascii-lab/";
 ---
 
@@ -35,16 +35,16 @@ const canonicalUrl = "https://pixelatmos.com/ascii-lab/";
     '@context': 'https://schema.org',
     '@type': 'HowTo',
     name: 'How to convert a video to ASCII art',
-    description: 'Turn a video or image into ASCII art in the browser and export it as GIF, MP4 or HTML.',
+    description: 'Turn a short video into ASCII art in the browser and export it as HTML, TXT or JSON.',
     totalTime: 'PT2M',
     tool: [{ '@type': 'HowToTool', name: 'Pixelatmos ASCII Lab' }],
-    supply: [{ '@type': 'HowToSupply', name: 'A video or image file' }],
+    supply: [{ '@type': 'HowToSupply', name: 'An MP4 or WebM video, up to 10 seconds' }],
     step: [
-      { '@type': 'HowToStep', position: 1, name: 'Load your media', text: 'Drop in a video or an image. It is read locally by your browser and never uploaded.' },
+      { '@type': 'HowToStep', position: 1, name: 'Load your video', text: 'Drop in an MP4 or WebM clip, up to 10 seconds and 25 MB. It is read locally by your browser and never uploaded.' },
       { '@type': 'HowToStep', position: 2, name: 'Choose a character ramp', text: 'The charset maps brightness to glyphs. A dense ramp keeps subtle tones; a sparse one gives a harder, more graphic look.' },
       { '@type': 'HowToStep', position: 3, name: 'Set resolution and frame rate', text: 'Resolution controls how many characters wide the output is. Lower frame rates make smaller files.' },
-      { '@type': 'HowToStep', position: 4, name: 'Preview and adjust', text: 'High-contrast sources convert most faithfully. Adjust until the shapes read clearly in the preview.' },
-      { '@type': 'HowToStep', position: 5, name: 'Export', text: 'Save as an animated GIF, an MP4, or a self-contained HTML file.' },
+      { '@type': 'HowToStep', position: 4, name: 'Preview and adjust', text: 'High-contrast sources convert most faithfully. Change the settings and convert again until the shapes read clearly.' },
+      { '@type': 'HowToStep', position: 5, name: 'Export', text: 'Save as a self-contained HTML player, a TXT file, or JSON with every frame.' },
     ],
   })} />
 
@@ -53,17 +53,17 @@ const canonicalUrl = "https://pixelatmos.com/ascii-lab/";
   <!-- Hero -->
   <section class="ascii-hero">
     <div class="ascii-hero-content">
-      <h1 class="ascii-title">Turn any video into ASCII art.</h1>
+      <h1 class="ascii-title">Turn a short video into ASCII art.</h1>
       <p class="ascii-subtitle">
-        Upload, tweak, export as GIF / MP4 / HTML — 100% in your browser.
+        Upload, tweak, export as HTML / TXT / JSON — 100% in your browser.
       </p>
       <p class="mt-2 font-mono text-[11px] uppercase tracking-wide text-brutal-neon-green">Free · no signup · your video never leaves your device</p>
 
       <div class="ascii-features-row">
-        <span class="ascii-chip">Real-time preview</span>
+        <span class="ascii-chip">Animated preview</span>
         <span class="ascii-chip">Custom charsets</span>
         <span class="ascii-chip">Edge-aware</span>
-        <span class="ascii-chip">GIF / MP4 / HTML</span>
+        <span class="ascii-chip">HTML / TXT / JSON</span>
       </div>
     </div>
   </section>
@@ -72,11 +72,11 @@ const canonicalUrl = "https://pixelatmos.com/ascii-lab/";
        what search engines and AI crawlers actually read. -->
   <section class="mx-auto mb-6 max-w-3xl border-l-4 border-brutal-neon-green bg-brutal-dark-bg px-5 py-4">
     <p class="font-mono text-[13px] leading-relaxed text-gray-300">
-      <strong class="text-white">ASCII Lab is a free browser tool that converts video and images into ASCII art.</strong>
+      <strong class="text-white">ASCII Lab is a free browser tool that converts short videos into ASCII art.</strong>
       It samples each frame, maps brightness to a character ramp you choose, and rebuilds the image
-      out of text. You control the character set, frame rate and resolution, with a live preview as
-      you tune them. Finished pieces export as an animated GIF, an MP4 video, or a self-contained
-      HTML file. Conversion happens on your device — no upload, no account.
+      out of text. You control the character set, frame rate and resolution, and preview the
+      animation before you export. Finished pieces export as a self-contained HTML player, plain
+      text, or JSON. Conversion happens on your device — no upload, no account.
     </p>
   </section>
 
@@ -89,11 +89,11 @@ const canonicalUrl = "https://pixelatmos.com/ascii-lab/";
     <h2 class="mb-4 font-brutal text-xl font-black uppercase tracking-tight text-white">How to convert a video to ASCII art</h2>
     <ol class="flex flex-col gap-3">
       {[
-        { t: 'Load your media', d: 'Drop in a video or an image. It is read locally by your browser — nothing is sent to a server.' },
+        { t: 'Load your video', d: 'Drop in an MP4 or WebM clip, up to 10 seconds and 25 MB. It is read locally by your browser — nothing is sent to a server.' },
         { t: 'Choose a character ramp', d: 'The charset maps brightness to glyphs. A dense ramp keeps subtle tones; a sparse one gives a harder, more graphic look.' },
         { t: 'Set resolution and FPS', d: 'Resolution controls how many characters wide the output is — the real detail dial. Lower FPS makes smaller files.' },
-        { t: 'Preview and adjust', d: 'The preview updates as you tune. High-contrast sources convert most faithfully, so adjust until the shapes read clearly.' },
-        { t: 'Export', d: 'Save as an animated GIF, an MP4, or a self-contained HTML file that plays the animation anywhere.' },
+        { t: 'Preview and adjust', d: 'High-contrast sources convert most faithfully. Change the settings and convert again until the shapes read clearly.' },
+        { t: 'Export', d: 'Save a self-contained HTML file that plays the animation in any browser, or take the raw frames as TXT or JSON.' },
       ].map((s, i) => (
         <li class="flex gap-4 border-2 border-black bg-brutal-dark-bg p-4 shadow-brutal-sm">
           <span class="grid h-7 w-7 shrink-0 place-items-center border-2 border-black bg-brutal-neon-green font-brutal text-sm font-black text-black">{i + 1}</span>
@@ -119,11 +119,10 @@ const canonicalUrl = "https://pixelatmos.com/ascii-lab/";
           </tr>
         </thead>
         <tbody class="text-gray-400">
-          <tr class="border-b border-white/5"><td class="px-4 py-2.5 font-bold text-white">Video</td><td class="px-4 py-2.5">Input</td><td class="px-4 py-2.5">Converted frame by frame at the frame rate you set.</td></tr>
-          <tr class="border-b border-white/5"><td class="px-4 py-2.5 font-bold text-white">Image</td><td class="px-4 py-2.5">Input</td><td class="px-4 py-2.5">Single-frame conversion using the same controls.</td></tr>
-          <tr class="border-b border-white/5"><td class="px-4 py-2.5 font-bold text-white">GIF</td><td class="px-4 py-2.5">Export</td><td class="px-4 py-2.5">Animated, self-contained, plays anywhere.</td></tr>
-          <tr class="border-b border-white/5"><td class="px-4 py-2.5 font-bold text-white">MP4</td><td class="px-4 py-2.5">Export</td><td class="px-4 py-2.5">Video output for longer clips.</td></tr>
-          <tr><td class="px-4 py-2.5 font-bold text-white">HTML</td><td class="px-4 py-2.5">Export</td><td class="px-4 py-2.5">Real text in a single file — selectable, scalable, tiny.</td></tr>
+          <tr class="border-b border-white/5"><td class="px-4 py-2.5 font-bold text-white">Video</td><td class="px-4 py-2.5">Input</td><td class="px-4 py-2.5">MP4 or WebM, up to 10 seconds and 25 MB. Converted at the frame rate you set.</td></tr>
+          <tr class="border-b border-white/5"><td class="px-4 py-2.5 font-bold text-white">TXT</td><td class="px-4 py-2.5">Export</td><td class="px-4 py-2.5">Every frame as plain text.</td></tr>
+          <tr class="border-b border-white/5"><td class="px-4 py-2.5 font-bold text-white">JSON</td><td class="px-4 py-2.5">Export</td><td class="px-4 py-2.5">Frames and frame rate, ready for your own code.</td></tr>
+          <tr><td class="px-4 py-2.5 font-bold text-white">HTML</td><td class="px-4 py-2.5">Export</td><td class="px-4 py-2.5">Animated player in a single file, made of real text.</td></tr>
         </tbody>
       </table>
     </div>
