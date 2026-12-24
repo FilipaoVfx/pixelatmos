@@ -2,6 +2,7 @@
  * Builds the players whose scenes live in this folder:
  *   mineral-atmospheres.html from atmospheres.js
  *   aquascapes.html          from aquascapes.js and src/features/bettas/veil.ts
+ *   goldfish.html            from goldfish.js
  *
  * The character engine is taken from public/players/minerals.html, so every
  * player draws its letters the same way. Run after editing any of them:
@@ -54,3 +55,4 @@ const veil = buildSync({
 
 build('mineral-atmospheres.html', 'Mineral Atmospheres', 'A mineral landscape drawn with glowing characters', 'atmospheres.js');
 build('aquascapes.html', 'Aquascapes', 'A betta swimming around an underwater tree, drawn with glowing characters', 'aquascapes.js', veil);
+build('goldfish.html', 'Panda Oranda', 'A chubby goldfish dancing for food, drawn with glowing characters', 'goldfish.js');
