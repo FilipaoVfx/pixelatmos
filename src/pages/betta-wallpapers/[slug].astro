@@ -1,0 +1,108 @@
+---
+export const prerender = true;
+import AppLayout from '../../layouts/AppLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import BettaCard from '../../components/BettaCard.astro';
+import { BettaViewer } from '../../features/bettas';
+import { VEIL_LOOP_SECONDS } from '../../features/bettas/veil';
+import { BETTAS, bettaPath, isCalm, posterPath, previewPath, sharePath, type Betta } from '../../data/bettas';
+
+export function getStaticPaths() {
+  return BETTAS.map((betta) => ({ params: { slug: betta.slug }, props: { betta } }));
+}
+
+const { betta } = Astro.props as { betta: Betta };
+const SITE = 'https://pixelatmos.com';
+const url = `${SITE}${bettaPath(betta.slug)}`;
+const title = `${betta.name} Betta Live Wallpaper — Free | Pixelatmos`;
+const description = `${betta.summary} ${isCalm(betta) ? 'A calm animated wallpaper to watch, draw with your name, and save in 4K.' : 'An animated wallpaper you can feed, sign with your name, and save in 4K.'}`;
+
+// Two neighbours and one more, so every page links to different siblings.
+const index = BETTAS.indexOf(betta);
+const others = [1, 2, 3].map((n) => BETTAS[(index + n) % BETTAS.length]);
+
+const schema = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'VisualArtwork',
+      '@id': `${url}#artwork`,
+      name: `${betta.name} betta live wallpaper`,
+      description: betta.summary,
+      url,
+      image: `${SITE}${posterPath(betta.slug)}`,
+      artform: 'Auroglyph (animated ASCII art)',
+      about: [`Betta splendens, ${betta.variety.toLowerCase()}`, { '@id': `${SITE}/auroglyph/#term` }],
+      isAccessibleForFree: true,
+      license: `${SITE}/license`,
+      creator: { '@id': `${SITE}/#person` },
+      isPartOf: { '@type': 'CollectionPage', url: `${SITE}/betta-wallpapers/`, name: 'Betta fish live wallpapers' },
+    },
+    {
+      '@type': 'VideoObject',
+      name: `${betta.name} betta, animated wallpaper loop`,
+      description: betta.summary,
+      thumbnailUrl: [`${SITE}${posterPath(betta.slug)}`],
+      contentUrl: `${SITE}${previewPath(betta.slug)}`,
+      uploadDate: '2026-12-24T00:00:00-05:00',
+      duration: `PT${isCalm(betta) ? VEIL_LOOP_SECONDS : 12}S`,
+      isFamilyFriendly: true,
+    },
+  ],
+};
+---
+
+<AppLayout title={title} description={description} image={sharePath(betta.slug)}>
+  <script type="application/ld+json" set:html={JSON.stringify(schema)} />
+  <div class="mx-auto max-w-5xl">
+    <Breadcrumbs items={[{ name: 'Live bettas', href: '/betta-wallpapers/' }, { name: betta.name }]} />
+
+    <h1 class="mb-5 mt-2 font-brutal text-2xl font-black uppercase leading-none tracking-tight text-white md:text-4xl">
+      {betta.name} <span class="block pt-2 text-base text-gray-400 md:text-xl">Betta live wallpaper</span>
+    </h1>
+
+    <BettaViewer slug={betta.slug} client:only="react">
+      <img
+        slot="fallback"
+        src={posterPath(betta.slug)}
+        alt={`${betta.name}: ${betta.summary}`}
+        width="1280"
+        height="720"
+        fetchpriority="high"
+        class="aspect-[4/5] w-full border-2 border-black object-cover shadow-brutal md:aspect-video"
+      />
+    </BettaViewer>
+
+    <div class="mt-10 grid gap-10 lg:grid-cols-[3fr_2fr]">
+      <section>
+        <h2 class="mb-4 font-brutal text-xl font-black uppercase tracking-tight text-white">About this betta</h2>
+        {betta.about.map((text) => <p class="mb-4 text-[15px] leading-relaxed text-gray-300">{text}</p>)}
+        <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 border-t border-white/15 pt-4 text-[14px]">
+          {betta.facts.map((f) => (
+            <>
+              <dt class="font-semibold text-white">{f.label}</dt>
+              <dd class="text-gray-300">{f.value}</dd>
+            </>
+          ))}
+        </dl>
+      </section>
+      <section>
+        <h2 class="mb-4 font-brutal text-xl font-black uppercase tracking-tight text-white">Use it as a wallpaper</h2>
+        <dl class="grid gap-3 text-[14px] leading-relaxed text-gray-300">
+          <div><dt class="font-semibold text-white">Windows, live</dt><dd>Copy the live link and add it in <a class="text-brutal-neon-cyan underline" href="https://apps.microsoft.com/detail/9mz65sw8n7hj" rel="noopener">Lively Wallpaper</a>, a free app.</dd></div>
+          <div><dt class="font-semibold text-white">Any computer</dt><dd>Save the picture in 3840 × 2160 and set it as your background.</dd></div>
+          <div><dt class="font-semibold text-white">Phone</dt><dd>Choose Phone, then save the picture, or record a vertical loop for apps that accept video.</dd></div>
+          <div><dt class="font-semibold text-white">TV or projector</dt><dd>Use <a class="text-brutal-neon-cyan underline" href="/projector-visuals/">Projector Stage</a> to fit it to your wall.</dd></div>
+        </dl>
+      </section>
+    </div>
+
+    <section class="mt-14">
+      <h2 class="mb-5 font-brutal text-xl font-black uppercase tracking-tight text-white">More live bettas</h2>
+      <div class="grid gap-5 sm:grid-cols-3">
+        {others.map((b) => <BettaCard betta={b} />)}
+      </div>
+      <a href="/betta-wallpapers/" class="mt-6 inline-block font-brutal text-xs font-black uppercase tracking-wide text-brutal-neon-cyan hover:underline">See all live betta wallpapers →</a>
+    </section>
+  </div>
+</AppLayout>

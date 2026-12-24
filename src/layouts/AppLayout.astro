@@ -9,6 +9,10 @@ interface Props {
   description?: string;
   image?: string;
   noindex?: boolean;
+  /** Page language; the shell itself stays in English. */
+  lang?: 'en' | 'es';
+  /** Paths of the same page in each language. */
+  alternates?: Record<'en' | 'es', string>;
 }
 
 const {
@@ -16,6 +20,8 @@ const {
   description = 'Creative tools for analyzing visuals, generating ideas and building experiences. Free, browser-based.',
   image = '/og-image.webp',
   noindex = false,
+  lang = 'en',
+  alternates,
 } = Astro.props;
 
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
@@ -40,14 +46,14 @@ const structuredData = {
         url: `${siteURL}/og-image.webp`,
       },
       description:
-        'Pixelatmos is an independent creative-tools studio and curated gallery for tech-culture visuals — browser-based tools for SVG, 3D and image work (Auroglyph, 3D Lab, SVG Optimizer, 3D Text Generator, ASCII Lab, Visual Protocol) plus original cyberpunk and developer-culture wallpapers.',
+        'Pixelatmos is an independent creative-tools studio and curated gallery for tech-culture visuals — browser-based tools for ASCII art, SVG, 3D and image work (Auroglyph, Projector Stage, 3D Lab, SVG Optimizer, 3D Text Generator, ASCII Lab, Visual Protocol) plus animated ASCII art live wallpapers.',
       foundingDate: '2024',
       // Entity linking: every profile that represents this brand elsewhere.
       // Add new ones as they go live — an unresolvable sameAs is worse than a
       // missing one, so nothing goes in here before it exists.
       sameAs: ['https://github.com/FilipaoVfx'],
       founder: { '@id': `${siteURL}/#person` },
-      knowsAbout: ['SVG', '3D graphics', 'glTF', 'WebGL', 'Generative art', 'Graphic design', 'ASCII art'],
+      knowsAbout: ['SVG', '3D graphics', 'glTF', 'WebGL', 'Generative art', 'Graphic design', 'ASCII art', 'Auroglyph', 'Live wallpapers', 'Projection art'],
     },
     {
       '@type': 'Person',
@@ -76,7 +82,7 @@ const structuredData = {
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang={lang}>
   <head>
     <meta charset="UTF-8" />
     <meta name="description" content={description} />
@@ -108,6 +114,8 @@ const structuredData = {
     <link rel="icon" type="image/x-icon" href="/iconCulture.ico" />
     <meta name="generator" content={Astro.generator} />
     <link rel="canonical" href={canonicalURL} />
+    {alternates && Object.entries(alternates).map(([code, path]) => <link rel="alternate" hreflang={code} href={`${siteURL}${path}`} />)}
+    {alternates && <link rel="alternate" hreflang="x-default" href={`${siteURL}${alternates.en}`} />}
 
     <!-- Site-wide structured data (Organization + WebSite) -->
     <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
@@ -133,6 +141,9 @@ const structuredData = {
 
       <footer class="border-t-2 border-white/10 px-6 py-10 text-center md:px-10">
         <div class="mb-6 flex flex-wrap justify-center gap-x-6 gap-y-2 font-brutal text-xs font-black uppercase tracking-wider">
+          <a href="/aquarium-wallpapers/" class="text-gray-400 transition-colors hover:text-brutal-neon-cyan">Aquariums</a>
+          <a href="/mineral-wallpapers/" class="text-gray-400 transition-colors hover:text-brutal-neon-cyan">Minerals</a>
+          <a href="/ascii-art/" class="text-gray-400 transition-colors hover:text-brutal-neon-cyan">ASCII Art</a>
           <a href="/blog/" class="text-gray-400 transition-colors hover:text-brutal-neon-cyan">Blog</a>
           <a href="/about/" class="text-gray-400 transition-colors hover:text-brutal-neon-cyan">About</a>
           <a href="/contact/" class="text-gray-400 transition-colors hover:text-brutal-neon-yellow">Contact</a>

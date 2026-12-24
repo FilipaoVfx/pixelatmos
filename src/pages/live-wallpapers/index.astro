@@ -1,0 +1,79 @@
+---
+export const prerender = true;
+import AppLayout from '../../layouts/AppLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import FaqSection from '../../components/FaqSection.astro';
+import LiveCard from '../../components/LiveCard.astro';
+import { artPath, LIVE_ITEMS, PIECES } from '../../data/live-art';
+
+const SITE = 'https://pixelatmos.com';
+const title = 'ASCII Art Live Wallpapers — Free, Animated | Pixelatmos';
+const description = `${LIVE_ITEMS.length} animated wallpapers made of characters: planted aquariums, dancing bettas, opal storms and glowing stones. For Windows, TV and projector. Free.`;
+const inGroups = (...groups: string[]) => LIVE_ITEMS.filter((i) => PIECES.some((p) => p.slug === i.slug && groups.includes(p.group)));
+const featured = inGroups('aquascape', 'duet', 'atmosphere', 'geode');
+const stones = inGroups('stone');
+const bettas = LIVE_ITEMS.filter((i) => !PIECES.some((p) => p.slug === i.slug));
+
+const faqs = [
+  { q: 'What is an ASCII art live wallpaper?', a: 'It is a moving background in which the whole picture is drawn with text characters. The ones here are calculated in real time in your browser, with color, light and depth, instead of being played from a video file.' },
+  { q: 'How do I use a web page as my Windows wallpaper?', a: 'Install Lively Wallpaper, which is free and open source. On any piece choose "Copy live wallpaper link", then in Lively add a wallpaper and paste the link.' },
+  { q: 'Do live wallpapers slow down my computer?', a: 'They use the graphics card while they are visible. As wallpapers these run at 30 frames per second and lower their own resolution if the computer struggles. On older machines choose Endless Agate, Malachite Tide or one of the veiltail bettas, which are lighter than Amethyst Cavern or Bismuth City.' },
+  { q: 'Can I show them on a TV or projector?', a: 'Yes. Open Projector Stage at pixelatmos.com/projector-visuals. It plays any piece full screen, fits it to your wall by the corners and can change to the next one every few minutes.' },
+  { q: 'Are they free?', a: 'Yes, for personal use, with no account and no watermark.' },
+];
+
+const schema = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: 'ASCII art live wallpapers',
+  description,
+  url: `${SITE}/live-wallpapers/`,
+  isPartOf: { '@id': `${SITE}/#website` },
+  about: { '@id': `${SITE}/auroglyph/#term` },
+  mainEntity: {
+    '@type': 'ItemList',
+    numberOfItems: LIVE_ITEMS.length,
+    itemListElement: LIVE_ITEMS.map((i, n) => ({ '@type': 'ListItem', position: n + 1, name: i.name, url: `${SITE}${i.page}`, image: `${SITE}${i.poster}` })),
+  },
+};
+---
+
+<AppLayout title={title} description={description} image={artPath('romeo-and-juliet', 'jpg')}>
+  <script type="application/ld+json" set:html={JSON.stringify(schema)} />
+  <div class="mx-auto max-w-6xl">
+    <Breadcrumbs items={[{ name: 'Live wallpapers' }]} />
+    <header class="mb-8 mt-2 max-w-3xl">
+      <h1 class="font-brutal text-3xl font-black uppercase leading-none tracking-tight text-white md:text-5xl">ASCII art live wallpapers</h1>
+      <p class="mt-4 text-[15px] leading-relaxed text-gray-300">
+        These are {LIVE_ITEMS.length} animated wallpapers in which every fish, stone and ray of light is made of text
+        characters. Put one behind your desktop icons, on a TV, or <a class="text-brutal-neon-cyan underline" href="/projector-visuals/">on your wall with a projector</a>.
+      </p>
+    </header>
+
+    <div class="grid gap-5 sm:grid-cols-2">
+      {featured.map((i, n) => <LiveCard href={i.page} name={i.name} summary={i.summary} poster={i.poster} preview={i.preview} eager={n < 2} />)}
+    </div>
+
+    <section class="mt-12">
+      <div class="mb-5 flex items-end justify-between gap-4">
+        <h2 class="font-brutal text-xl font-black uppercase tracking-tight text-white">Stones</h2>
+        <a href="/mineral-wallpapers/" class="shrink-0 font-brutal text-[11px] font-black uppercase tracking-wide text-brutal-neon-cyan hover:underline">About the minerals →</a>
+      </div>
+      <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {stones.map((i) => <LiveCard href={i.page} name={i.name} summary={i.summary} poster={i.poster} preview={i.preview} />)}
+      </div>
+    </section>
+
+    <section class="mt-12">
+      <div class="mb-5 flex items-end justify-between gap-4">
+        <h2 class="font-brutal text-xl font-black uppercase tracking-tight text-white">Betta fish</h2>
+        <a href="/betta-wallpapers/" class="shrink-0 font-brutal text-[11px] font-black uppercase tracking-wide text-brutal-neon-cyan hover:underline">About the bettas →</a>
+      </div>
+      <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {bettas.map((i) => <LiveCard href={i.page} name={i.name} summary={i.summary} poster={i.poster} preview={i.preview} />)}
+      </div>
+    </section>
+
+    <FaqSection items={faqs} />
+  </div>
+</AppLayout>

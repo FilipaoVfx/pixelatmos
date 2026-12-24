@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<!-- Self-contained player, embedded by /live/ and /live-wallpapers/. Ported unchanged from the standalone piece "lapidario.html"; edit there and copy again. Options arrive through ?fondo&estilo=…&fps=… or livelyPropertyListener(). -->
+<meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Minerals</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Handjet:wght@500;700&family=Martian+Mono:wdth,wght@87.5,300;87.5,500&display=swap">
+<style>
+/* Layout: una piedra a la vez, como en un estuche negro; la ficha y el índice se apagan solos */
+:root{color-scheme:dark;--void:#040406;--ink:#ecebf2;--dim:#a6a5b4;--line:#383745;--tint:#8f7bff;
+  --display:"Handjet","Martian Mono",ui-monospace,monospace;--mono:"Martian Mono",ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--void);color:var(--ink);overflow:hidden;font:300 11px/1.65 var(--mono)}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.ui{position:fixed;left:0;right:0;bottom:0;transition:opacity 1.2s;pointer-events:none;display:flex;flex-direction:column;gap:14px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+.ui.off{opacity:0}.ui:focus-within{opacity:1}.fondo .ui{display:none}
+.card{max-width:43ch;min-width:0;margin-left:max(20px,env(safe-area-inset-left,0px));margin-right:max(20px,env(safe-area-inset-right,0px))}
+h1{font:700 clamp(38px,5.4vw,68px)/.86 var(--display);margin:0 0 10px;color:var(--tint);text-shadow:0 0 14px var(--void),0 0 4px var(--void);text-wrap:balance}
+.card p{margin:0;width:fit-content;background:color-mix(in srgb,var(--void) 72%,transparent)}
+#fen{font-weight:500}#des{color:var(--dim)}
+nav{pointer-events:auto;display:flex;align-items:center;gap:4px 18px;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+#lista{display:flex;gap:16px;overflow-x:auto;scrollbar-width:none;flex:1 1 auto;min-width:0;mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 26px),transparent);padding-inline:16px}
+#lista::-webkit-scrollbar{display:none}
+nav button{background:none;border:0;border-bottom:2px solid transparent;color:var(--dim);font:500 20px/1 var(--display);padding:12px 2px 9px;cursor:pointer;white-space:nowrap;letter-spacing:.02em;text-shadow:0 0 8px var(--void),0 0 3px var(--void)}
+nav button:hover{color:var(--ink)}
+nav button[aria-pressed="true"]{color:var(--ink);border-color:var(--tint)}
+nav button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+#estilo{flex:none;display:flex;gap:14px;border-left:1px solid var(--line);padding-left:16px}
+#err{position:fixed;inset:24px;margin:0}
+@media (max-width:640px){#des{display:none}nav{flex-wrap:wrap}#lista{flex-basis:100%}#estilo{border:0;padding-left:16px}}
+@media (max-height:460px){#des{display:none}}
+</style>
+<canvas id="c" role="img" aria-label="A mineral drawn with glowing characters"></canvas>
+<div class="ui" id="ui">
+  <div class="card"><h1 id="nom"></h1><p id="fen"></p><p id="des"></p></div>
+  <nav aria-label="Minerales"><div id="lista"></div>
+    <div id="estilo" role="group" aria-label="Estilo"><button type="button" data-s="seda">Seda</button><button type="button" data-s="clasico">Clásico</button></div></nav>
+</div>
+<p id="err" hidden>This piece needs WebGL2. Open it in a current version of Chrome, Edge, Firefox or Safari.</p>
+<script>
+/* Modo fondo de escritorio. Se activa con ?fondo o desde los paquetes de Lively Wallpaper: sin menús, con límite de
+   cuadros y en pausa cuando el programa lo pide. Las opciones también se aceptan en la URL: ?fondo&estilo=1&fps=1 */
+(function(){
+  const u=new URLSearchParams(location.search),h=window.host={wall:!!window.FONDO||u.has('fondo'),cap:999,on:true,q:{},fn:null,
+    ready(fn){h.fn=fn;for(const k in h.q)h.put(k,h.q[k])},
+    put(k,v){h.q[k]=v;if(k==='fps')h.cap=+v?60:30;else if(k==='brillo'){const c=document.querySelector('canvas');if(c)c.style.opacity=Math.max(.2,v/100)}else if(h.fn)h.fn(k,v)},
+    skip(ms){return !h.on||ms<1000/h.cap-3}};
+  if(h.wall){h.cap=30;document.documentElement.classList.add('fondo')}
+  window.livelyPropertyListener=(k,v)=>h.put(k,v);
+  window.livelyWallpaperPlaybackChanged=d=>{try{h.on=!JSON.parse(d).IsPaused}catch(e){}};
+  if(h.wall)u.forEach((v,k)=>{if(k!=='fondo'&&v!=='')h.put(k,v==='true'?true:v==='false'?false:+v)});
+})();
+</script>
+<script>
+(async function(){
+'use strict';
+const $=i=>document.getElementById(i),cv=$('c'),gl=cv.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance'});
+const fail=()=>{$('err').hidden=false};if(!gl)return fail();
+const F32=gl.getExtension('EXT_color_buffer_float');if(!F32&&!gl.getExtension('EXT_color_buffer_half_float'))return fail();
+const TAU=Math.PI*2,mix=(a,b,t)=>a+(b-a)*t,clamp=(x,a,b)=>x<a?a:x>b?b:x,sm=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
+const rnd=(a,b)=>a+Math.random()*(b-a),sgn=()=>Math.random()<.5?-1:1;
+
+const H='#version 300 es\nprecision highp float;precision highp int;precision highp sampler2D;\n';
+const QV=H+'out vec2 q;void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);q=p;gl_Position=vec4(p*2.-1.,0.,1.);}';
+const LIB=`
+float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
+vec3 film(float x){return .5+.5*cos(6.2832*(x+vec3(0.,.33,.67)));}`;
+const LIB3=`
+vec3 h3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
+float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+ #define N(a,b,c) h3(i+vec3(a,b,c)).x
+ return mix(mix(mix(N(0,0,0),N(1,0,0),f.x),mix(N(0,1,0),N(1,1,0),f.x),f.y),mix(mix(N(0,0,1),N(1,0,1),f.x),mix(N(0,1,1),N(1,1,1),f.x),f.y),f.z);}`;
+/* ================= MINERALES =================
+   Tres maneras de dibujar: 'gema' (poliedro convexo, la luz rebota dentro de verdad), 'vidrio' (cristal con forma libre y color en volumen)
+   y 'solido' (la luz trabaja en la superficie o justo debajo). Cada piedra aporta su forma y su fenómeno. */
+const COMMON=H+LIB+LIB3+`
+in vec2 q;out vec4 o;uniform float t,asp,hv,ev;uniform mat3 M;uniform vec3 Lw,tint,tint2;
+vec3 spec(float x){return clamp(vec3(exp(-pow((x-.95)*3.6,2.))+.45*exp(-pow((x-.02)*7.,2.)),exp(-pow((x-.55)*4.2,2.)),exp(-pow((x-.17)*5.2,2.)))*1.25,0.,1.4);}
+mat3 roty(float a){float c=cos(a),s=sin(a);return mat3(c,0.,-s,0.,1.,0.,s,0.,c);}
+float smax(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return max(a,b)+h*h*k*.25;}
+// estudio: un foco que se mueve, dos ventanas y puntos de luz para el brillo
+vec3 env(vec3 d){d=M*d;float k=max(0.,dot(d,Lw));vec3 c=vec3(.020,.022,.032)+tint2*.05*(.5+.5*d.y);
+ c+=vec3(1.,.97,.92)*(smoothstep(.86,.93,k)*2.1+pow(k,9.)*.35);
+ c+=vec3(.70,.82,1.)*smoothstep(.10,.0,abs(d.x+.62))*smoothstep(-.5,.1,d.y)*.95+vec3(1.,.82,.66)*smoothstep(.07,.0,abs(d.x-.74))*smoothstep(-.2,.5,d.y+.3)*.8;
+ vec3 g=d*4.2,i=floor(g),r=h3(i+3.);c+=mix(vec3(.8,.9,1.),vec3(1.,.9,.75),r.y)*step(.60,r.x)*smoothstep(.34,.05,length(g-i-.2-.6*r.yzx))*3.2;return c;}
+vec3 sky(vec2 p){vec3 c=mix(vec3(.006,.006,.012),vec3(.020,.020,.034),q.y);float r=length(p*vec2(.8,1.));c+=tint*(.11*exp(-r*r*1.1)+.035*exp(-r*.8));
+ float a=atan(p.x-.2,2.4-p.y);c+=mix(vec3(.6,.65,.8),tint,.5)*smoothstep(.2,.65,vn(vec2(a*12.+t*.05,t*.07))*vn(vec2(a*27.-t*.06,4.)))*smoothstep(-1.2,1.2,p.y)*.11;
+ for(int i=0;i<3;i++){float z=1.+float(i)*.7;vec2 g=p*4.6*z+vec2(sin(t*.13+float(i))*.6+float(i)*9.,-t*(.10+.05*float(i)));vec2 id=floor(g);float s=h1(id);vec2 f=fract(g)-.5-(vec2(h1(id+3.),h1(id+9.))-.5)*.7;
+  c+=mix(vec3(1.),tint,.5)*step(.78,s)*smoothstep(.065,.0,length(f))*pow(.5+.5*sin(t*(.5+s)+s*50.),4.)*.8;}return c;}
+bool ball(vec3 ro,vec3 rd,float R,out vec2 h){float b=dot(ro,rd),c=dot(ro,ro)-R*R,d=b*b-c;if(d<0.)return false;d=sqrt(d);h=vec2(max(0.,-b-d),-b+d);return true;}
+#define EYE vec2 p=(q*2.-1.)*vec2(asp,1.);vec3 ro=vec3(0.,0.,4.2),rd=normalize(vec3(p*hv,-1.));vec3 bg=sky(p);ro=transpose(M)*ro;rd=transpose(M)*rd;vec3 l=transpose(M)*Lw;vec2 B;
+`;
+const NORMAL=`vec3 nor(vec3 p,float e){vec2 k=vec2(e,-e);return normalize(k.xyy*map(p+k.xyy)+k.yyx*map(p+k.yyx)+k.yxy*map(p+k.yxy)+k.xxx*map(p+k.xxx));}`;
+const SOLID=(map,shade,o={})=>COMMON+(o.uni||'')+map+NORMAL+shade+`
+void main(){EYE if(!ball(ro,rd,${(o.R||1.35).toFixed(2)},B)){o=vec4(bg,1.);return;}float s=B.x,d=1.;for(int i=0;i<${o.n||80};i++){d=map(ro+rd*s);if(d<.0012||s>B.y)break;s+=d*${(o.k||.9).toFixed(2)};}
+ if(d>.012||s>B.y){o=vec4(bg,1.);return;}vec3 x=ro+rd*s,n=nor(x,${(o.e||.0015).toFixed(4)});if(dot(n,rd)>0.)n=normalize(n-rd*dot(n,rd)*1.02);o=vec4(shade(x,n,-rd,l,normalize(l-rd)),1.);}`;
+const GLASS=(map,vol,o={})=>COMMON+(o.uni||'')+map+NORMAL+vol+`
+float hitIn(vec3 p,vec3 d){float s=.012;for(int i=0;i<34;i++){float h=-map(p+d*s);if(h<.0015&&i>1)break;s+=max(h*.95,.004);if(s>2.6)break;}return s;}
+void main(){EYE if(!ball(ro,rd,${(o.R||1.35).toFixed(2)},B)){o=vec4(bg,1.);return;}float s=B.x,d=1.;for(int i=0;i<76;i++){d=map(ro+rd*s);if(d<.0014||s>B.y)break;s+=d*.95;}
+ if(d>.012||s>B.y){o=vec4(bg,1.);return;}vec3 x=ro+rd*s,n=nor(x,.0016);if(dot(n,rd)>0.)n=-n;
+ float I=${(o.ior||1.55).toFixed(3)},F=.045+.955*pow(1.-max(0.,dot(-rd,n)),5.);vec3 c=env(reflect(rd,n))*F*1.6+vec3(1.)*pow(max(0.,dot(reflect(rd,n),l)),90.)*1.5;
+ vec3 dd=refract(rd,n,1./I),y=x-n*.006,A=vec3(1.),G=vec3(0.);
+ for(int b=0;b<3;b++){float w=hitIn(y,dd);for(int j=0;j<4;j++){vec3 g;vec3 a=vol(y+dd*w*(float(j)+.5)/4.,g,l);A*=exp(-a*w*.25);G+=A*g*w*.25;}
+  y+=dd*w;vec3 m=-nor(y,.0018);vec3 T=refract(dd,m,I);float f=dot(T,T)<.01?1.:.05+.95*pow(1.-max(0.,dot(T,-m)),5.);
+  if(f<1.)c+=A*env(T)*(1.-f)*1.35;A*=b==2?1.:max(f,.35);dd=reflect(dd,m);y+=m*.006;}
+ c+=G+A*tint*.05;o=vec4(c,1.);}`;
+const GEM=(o)=>COMMON+`uniform vec4 PL[80];uniform int NP;
+float leave(vec3 p,vec3 d,out vec3 n){float s=9.;for(int i=0;i<NP;i++){float k=dot(PL[i].xyz,d);if(k>1e-5){float w=(PL[i].w-dot(PL[i].xyz,p))/k;if(w<s){s=w;n=PL[i].xyz;}}}return max(s,0.);}
+vec3 absorb(){return ${o.abs};}
+vec3 run(vec3 x,vec3 rd,vec3 n,float I,out float len){vec3 d=refract(rd,n,1./I),c=vec3(0.),ab=absorb();float a=1.;len=0.;
+ for(int b=0;b<${o.b||6};b++){vec3 m;float w=leave(x,d,m);x+=d*w;len+=w;vec3 T=refract(d,-m,I);float f=dot(T,T)<.01?1.:.06+.94*pow(1.-max(0.,dot(T,m)),5.);vec3 A=exp(-ab*len);
+  if(f<1.)c+=A*a*(1.-f)*env(T);a*=f;c+=A*a*${o.glow||'vec3(0.)'}*w;d=reflect(d,m);x-=m*1e-4;if(a<.02)break;}return c;}
+void main(){EYE float a=-9.,z=9.;vec3 n=vec3(0.);for(int i=0;i<NP;i++){float k=dot(PL[i].xyz,rd),w=(PL[i].w-dot(PL[i].xyz,ro))/k;if(k<0.){if(w>a){a=w;n=PL[i].xyz;}}else z=min(z,w);}
+ if(a>z||a<0.){o=vec4(bg,1.);return;}vec3 x=ro+rd*a;float F=.08+.92*pow(1.-max(0.,dot(-rd,n)),5.),L;vec3 c;
+ ${o.disp?`c.r=run(x,rd,n,${o.ior}-.042,L).r;c.g=run(x,rd,n,${o.ior},L).g;c.b=run(x,rd,n,${o.ior}+.050,L).b;`:`c=run(x,rd,n,${o.ior},L);`}
+ c=c*${o.gain||'1.5'}+env(reflect(rd,n))*F*.62+vec3(1.)*pow(max(0.,dot(reflect(rd,n),l)),200.)*3.;c*=${o.light||'vec3(1.)'};o=vec4(c,1.);}`;
+
+/* ---------- Tallas ---------- */
+const pl=(T,f,P)=>{const n=[Math.sin(T)*Math.cos(f),Math.cos(T),Math.sin(T)*Math.sin(f)];return[...n,n[0]*P[0]+n[1]*P[1]+n[2]*P[2]]};
+function brilliant(sx=1,sz=1){const r=[],g=.025,D=Math.PI/180,rim=(f,y,R=1)=>[Math.cos(f)*R,y,Math.sin(f)*R];r.push([0,1,0,.315]);
+  for(let i=0;i<8;i++){const f=i*TAU/8;r.push(pl(34.5*D,f,rim(f,g)),pl(139.2*D,f,rim(f,-g)),pl(20*D,f+TAU/16,rim(f+TAU/16,.315,.535)))}
+  for(let i=0;i<16;i++){const f=(i+.5)*TAU/16;r.push(pl(41.5*D,f,rim(f,g,.985)),pl(137.6*D,f,rim(f,-g,.985)),pl(90*D,f,rim(f,0,.985)))}
+  return r.map(([x,y,z,d])=>{x/=sx;z/=sz;const l=Math.hypot(x,y,z);return[x/l,y/l,z/l,d/l]})}
+function steps(){const r=[[0,1,0,.30]],D=Math.PI/180;for(let i=0;i<8;i++){const f=i*TAU/8,R=i%2?1.02:(i%4?.80:1.0);const P=(k,y)=>[Math.cos(f)*R*k,y,Math.sin(f)*R*k];
+  r.push(pl(90*D,f,P(1,0)),pl(48*D,f,P(1,.05)),pl(37*D,f,P(.90,.16)),pl(24*D,f,P(.78,.25)),pl(122*D,f,P(1,-.05)),pl(134*D,f,P(.86,-.28)),pl(147*D,f,P(.60,-.55)))}return r}
+
+/* ---------- Agrupaciones: base ortonormal + tamaño + posición ---------- */
+function basis(d,tw){let y=d.map(v=>v/Math.hypot(...d)),a=Math.abs(y[1])>.9?[1,0,0]:[0,1,0];let x=[a[1]*y[2]-a[2]*y[1],a[2]*y[0]-a[0]*y[2],a[0]*y[1]-a[1]*y[0]];const l=Math.hypot(...x);x=x.map(v=>v/l);
+  const z=[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]],c=Math.cos(tw),s=Math.sin(tw);const X=x.map((v,i)=>v*c+z[i]*s),Z=z.map((v,i)=>v*c-x[i]*s);return[...X,...y,...Z]} // filas = ejes locales
+const hsh=n=>{const s=Math.sin(n*127.1)*43758.5453;return s-Math.floor(s)};
+const CLU={
+ amatista:(()=>{const r=[];for(let i=0;i<13;i++){const a=i*2.399,k=Math.sqrt(i/13)*1.35,h=.98-.36*(i/13)+.16*(hsh(i)-.5);r.push({m:basis([Math.cos(a)*k,1,Math.sin(a)*k],hsh(i+9)*3),s:[.235-.060*(i/13)+.06*hsh(i+3),h*1.42,0],p:[Math.cos(a)*k*.20,-.80,Math.sin(a)*k*.20]})}return r})(),
+ fluorita:[[0,1,0,.1,.56,0,-.05,0],[.3,1,.2,.9,.42,.52,.20,.12],[-.4,1,.3,.4,.36,-.52,.26,.20],[.2,1,-.5,1.3,.34,.12,.58,-.18],[.5,1,.1,.2,.30,-.28,-.46,.46],[-.2,1,-.3,.7,.28,.52,-.42,.36]].map(a=>({m:basis(a.slice(0,3),a[3]),s:[a[4],a[4],a[4]],p:a.slice(5)})),
+ pirita:[[0,1,0,.35,.58,-.12,-.08,0],[.0,1,.06,.95,.40,.55,.18,.18],[.3,1,.2,.15,.33,-.42,.50,.10],[-.3,1,.4,.6,.27,.22,-.50,.46],[.1,1,-.2,1.2,.22,.18,.62,.26]].map(a=>({m:basis(a.slice(0,3),a[3]),s:[a[4],a[4],a[4]],p:a.slice(5)})),
+ bismuto:[[0,1,0,.4,.60,-.10,-.10,0],[.25,1,.2,.9,.42,.50,.26,.10],[-.35,1,.15,.2,.36,-.50,.42,.05],[.2,1,-.3,.7,.32,.28,-.48,.44]].map(a=>({m:basis(a.slice(0,3),a[3]),s:[a[4],a[4],a[4]],p:a.slice(5)})),
+ turmalina:[[.05,.0,1,.2,.92,-.22,-.08,.0],[.28,.10,1,1.5,.60,.62,.42,-.22],[-.25,-.2,1,2.6,.46,.55,-.58,.20]].map(a=>({m:basis(a.slice(0,3),a[3]),s:[a[4],.10,0],p:a.slice(5)}))};
+const CUNI=n=>`uniform mat3 K[${n}];uniform vec3 KS[${n}],KP[${n}];\n`;
+const BOX=(n,r)=>`int KI;float bx(vec3 p,vec3 b){vec3 e=abs(p)-b;return length(max(e,0.))+min(max(e.x,max(e.y,e.z)),0.);}
+float map(vec3 p){float d=9.;for(int i=0;i<${n};i++){float h=bx(K[i]*(p-KP[i]),KS[i]-${r})-${r};if(h<d){d=h;KI=i;}}return d;}`;
+const CAB=(sx,sy,sz)=>`float map(vec3 p){vec3 r=vec3(${sx},${sy},${sz});float k=length(p/r),g=length(p/(r*r));return max(k*(k-1.)/g,-p.z-${(+sz*.30).toFixed(3)});}`;
+const GLOSS=`vec3 gloss(vec3 n,vec3 v,vec3 l,float f0){vec3 r=reflect(-v,n);float F=f0+(1.-f0)*pow(1.-max(0.,dot(n,v)),5.);return env(r)*F*1.4+vec3(1.)*pow(max(0.,dot(r,l)),160.)*2.2;}`;
+
+const PIEDRAS=[
+{id:'amatista',n:'Amatista',f:'Cuarzo teñido por hierro y radiación',d:'El hierro atrapado en el cuarzo se vuelve violeta con la radiación de la roca. Las puntas pueden salir más oscuras.',tint:[.52,.26,1],spin:.16,tilt:.30,clu:'amatista',
+ src:()=>GLASS(`float map(vec3 p){float d=9.;for(int i=0;i<13;i++){vec3 u=K[i]*(p-KP[i]);float x=abs(u.x),z=abs(u.z),k=max(x,x*.5+z*.866);float r=KS[i].x,h=KS[i].y;d=min(d,max(max(k-r,(k*.80+(u.y-h)*.60)),-u.y));}return d;}`,
+ `vec3 vol(vec3 p,out vec3 g,vec3 l){float r=clamp((length(p-vec3(0.,-.8,0.))-.30)/1.35,0.,1.);float z=.5+.5*sin(r*34.+n3(p*3.)*3.);float k=pow(r,1.7)*(1.75+.9*z)+.18*n3(p*5.);
+  g=vec3(.42,.12,1.)*(.16+.80*pow(r,2.)*(.6+.4*sin(t*.7+r*6.)))+vec3(.9,.8,1.)*pow(n3(p*17.),9.)*3.;return vec3(1.05,2.3,.22)*k;}`,{uni:CUNI(13),ior:1.545,R:1.6})},
+{id:'opalo',n:'Ópalo negro',f:'Juego de color por difracción',d:'Esferas de sílice apiladas como una red. Las pequeñas dan azules y verdes; las grandes, rojos.',tint:[.25,.75,.85],sway:.42,tilt:.0,
+ src:()=>SOLID(`float map(vec3 p){vec3 r=vec3(1.16,.86,.56);p.xy+=.05*vec2(sin(p.y*3.),sin(p.x*2.6));float k=length(p/r),g=length(p/(r*r));return max(k*(k-1.)/g,-p.z-.16);}`,GLOSS+`
+ vec3 fire(vec3 x,vec3 h,float sc,float sd){vec3 g=x*sc+sd,i0=floor(g);g+=.35*(vec3(n3(g*1.7),n3(g*1.7+5.),n3(g*1.7+9.))-.5);float a=9.,b=9.;vec3 id=vec3(0.);
+  for(int k=0;k<27;k++){vec3 i=i0+vec3(k%3,(k/3)%3,k/9)-1.,r=h3(i),v=i+r-g;float d=dot(v,v);if(d<a){b=a;a=d;id=i;}else b=min(b,d);}
+  vec3 r=h3(id+31.);vec3 G=normalize(r-.5);float w=(.62+.75*r.y)*abs(dot(G,h))*1.25+.10*sin(dot(x,G)*26.);float e=smoothstep(.0,.10,sqrt(b)-sqrt(a));
+  float on=smoothstep(.34,.58,w)*smoothstep(1.35,1.05,w);vec3 c=spec((w-.34)/.86);c=mix(c,vec3(dot(c,vec3(.33)))*vec3(.75,1.,1.1),.22);return c*on*(.25+.75*e)*(.25+1.0*r.z*r.z);}
+ vec3 shade(vec3 x,vec3 n,vec3 v,vec3 l,vec3 h){vec3 d=refract(-v,n,1./1.45),H=l*.8+v+n*.25;vec3 c=vec3(.010,.018,.045)+vec3(.02,.05,.09)*n3(x*4.);
+  c+=fire(x+d*.05,H,4.3,7.)*1.05;c+=fire(x+d*.20,H*.92,7.4,23.)*.55;c+=fire(x+d*.36,H*.85,2.6,51.)*.30;c*=.55+.75*max(0.,dot(n,l)*.6+.4);return c+gloss(n,v,l,.035);}`)},
+{id:'zafiro',n:'Zafiro estrella',f:'Asterismo de seis rayos',d:'Agujas de rutilo cruzadas a 120° dentro del zafiro. La estrella flota sobre la cúpula y persigue la luz.',tint:[.16,.34,1],sway:.30,tilt:0,
+ src:()=>SOLID(CAB('1.02','1.02','.86'),GLOSS+`
+ vec3 shade(vec3 x,vec3 n,vec3 v,vec3 l,vec3 h){vec3 e=n-h;float st=0.;for(int i=0;i<3;i++){float a=float(i)*1.0472+.26;vec3 d=vec3(cos(a),sin(a),0.);float k=dot(e,d);float along=length(e-d*k);
+   st+=exp(-k*k*1100.)*exp(-along*1.15)+.13*exp(-k*k*70.)*exp(-along*1.6);}
+  float hx=max(abs(x.x),max(abs(x.x*.5+x.y*.866),abs(x.x*.5-x.y*.866)));float zn=.5+.5*sin(hx*46.+n3(x*3.)*2.);
+  float silk=n3(vec3(x.x*60.,x.y*4.,x.z*9.))*.5+n3(vec3((x.x*.5+x.y*.866)*60.,(x.x*.866-x.y*.5)*4.,3.))*.5;
+  float df=max(0.,dot(n,l));vec3 c=mix(vec3(.004,.020,.15),vec3(.02,.13,.72),df*.8+.12)*(.78+.30*zn)*(.8+.45*silk);c+=vec3(.05,.22,.95)*pow(1.-max(0.,dot(n,v)),2.)*.38;
+  c+=vec3(.80,.90,1.)*st*(.85+.45*silk)*1.35+vec3(.9,.95,1.)*exp(-dot(e,e)*150.)*.6;c+=vec3(.7,.85,1.)*step(.986,h3(floor(x*70.)).x)*pow(.5+.5*sin(t*2.+h3(floor(x*70.)).y*40.),6.)*df;return c+gloss(n,v,l,.05)*.75;}`)},
+{id:'rubi',n:'Rubí',f:'Fluorescencia roja del cromo',d:'El mismo mineral que el zafiro, con cromo. Bajo luz ultravioleta, o al sol, algunos rubíes se encienden desde dentro.',tint:[1,.08,.16],gem:'steps',tilt:1.25,sway:.42,turn:.10,cyc:9,
+ src:()=>GEM({ior:'1.765',b:7,abs:'vec3(.08,1.9,1.35)',glow:'vec3(1.,.03,.07)*(.05+.55*ev)',gain:'1.7',light:'mix(vec3(1.),vec3(.95,.55,.9),ev*.35)'})},
+{id:'esmeralda',n:'Esmeralda trapiche',f:'Rueda de seis radios',d:'Una rareza asociada a Colombia. Las impurezas oscuras marcan las uniones del cristal hexagonal. No es una estrella de luz: los radios son materia.',tint:[.08,.9,.48],sway:.40,tilt:.05,
+ src:()=>SOLID(`float hx(vec2 p){p=abs(p);return max(p.x*.866+p.y*.5,p.y);}
+ float map(vec3 p){float k=hx(p.xy)-.93+.035*(n3(vec3(p.xy*2.6,3.))-.5)+.02*(n3(p*8.)-.5);return smax(k,abs(p.z)-.15,.05);}`,GLOSS+`
+ vec3 shade(vec3 x,vec3 n,vec3 v,vec3 l,vec3 h){vec3 d=refract(-v,n,1./1.58);x+=d*.05;float k=hx(x.xy)/.93,a=atan(x.y,x.x);
+  float sec=6.28318/6.,m=mod(a,sec),da=min(m,sec-m);float r=length(x.xy);float core=smoothstep(.265,.245,k);
+  float nz=n3(x*9.);float sp=smoothstep(.040+.05*nz,.004,da*r-.050*(r-.22)*(.5+nz))*(1.-core)*(.75+.25*nz);float ring=smoothstep(.022,.0,abs(k-.262))*.85;
+  float gr=.5+.5*sin(k*74.+nz*3.);float jar=pow(n3(vec3(x.xy*vec2(5.),x.z*9.)),2.);float fib=n3(vec3(da*r*46.,k*5.,floor(a/sec)));
+  float back=.45+.75*exp(-dot(x.xy-l.xy*.7,x.xy-l.xy*.7)*1.5)+.25*sin(t*.5+k*5.)*.5;
+  vec3 g=mix(vec3(.0,.20,.10),vec3(.05,.95,.50),back*(.42+.34*gr+.30*fib));g=mix(g,vec3(.50,1.,.76)*back,jar*.40);g=mix(g,vec3(.02,.62,.34)*back*1.15,core);
+  g*=.45+.55*smoothstep(.0,.20,da*r-.02);g*=.72+.5*n3(vec3(x.xy*2.4,floor(a/sec)*3.));vec3 c=mix(g,vec3(.020,.026,.024),clamp(sp+ring,0.,.96));c+=vec3(.6,1.,.8)*pow(max(0.,dot(n,h)),20.)*.25*fib;
+  if(abs(n.z)<.7)c*=.55;return c*.92+gloss(n,v,l,.05)*.38;}`)},
+{id:'diamante',n:'Diamante',f:'Fuego: la luz se separa en colores',d:'Frena la luz 2,42 veces y desvía cada color de forma distinta. Los destellos arcoíris nacen dentro.',tint:[.75,.86,1],gem:'brilliant',tilt:1.18,sway:.40,turn:.13,
+ src:()=>GEM({ior:'2.418',disp:1,b:7,abs:'vec3(.03,.018,.0)',gain:'1.02'})},
+{id:'alejandrita',n:'Alejandrita',f:'Cambia de color con la luz',d:'Verde azulada de día, roja bajo una bombilla. El cromo absorbe el amarillo y deja al ojo en la frontera.',tint:[.3,.8,.6],gem:'oval',tilt:1.2,sway:.40,turn:.09,cyc:11,
+ src:()=>GEM({ior:'1.750',b:7,abs:'mix(vec3(1.35,.16,.55),vec3(.14,1.45,.72),ev)',glow:'mix(vec3(.0,.06,.045),vec3(.08,.0,.03),ev)',gain:'1.6',light:'mix(vec3(.90,1.,1.08),vec3(1.12,.92,.74),ev)'})},
+{id:'labradorita',n:'Labradorita',f:'Labradorescencia',d:'Láminas de feldespato de diezmilésimas de milímetro. Gris y apagada, hasta que el ángulo coincide y se enciende entera.',tint:[.15,.55,.95],sway:.62,tilt:.0,
+ src:()=>SOLID(`float map(vec3 p){vec3 r=vec3(1.18,.92,.36);p.x+=.10*sin(p.y*2.2+.6);p.y+=.07*sin(p.x*3.1);float k=length(p/r),g=length(p/(r*r));return max(k*(k-1.)/g,abs(p.z)-.24);}`,GLOSS+`
+ vec3 shade(vec3 x,vec3 n,vec3 v,vec3 l,vec3 h){vec3 w=x*1.35;float a=n3(w*vec3(1.2,2.2,1.)+3.),b=n3(w*2.6+11.),c0=n3(w*vec3(.8,1.4,1.)+27.);
+  vec3 N=normalize(vec3(.34*(a-.5)+.10*sin(t*.23),.40*(b-.5),1.));vec3 H=normalize(l*.55+v+vec3(0.,0.,.35));float f=smoothstep(.76,.985,dot(N,H));
+  float str=.5+.5*sin((x.x*.8+x.y*.6)*120.+b*9.),fr=smoothstep(.06,.0,abs(fract(a*4.+x.x*.7-x.y*1.3)-.5)-.0);
+  float hu=clamp(c0*1.5-.58+(1.-dot(N,H))*1.6,0.,1.);vec3 f1=mix(vec3(.02,.16,1.),vec3(.0,.85,.95),smoothstep(.0,.35,hu));f1=mix(f1,vec3(.55,1.,.25),smoothstep(.40,.60,hu));f1=mix(f1,vec3(1.,.62,.08),smoothstep(.62,.80,hu));f1=mix(f1,vec3(1.,.22,.16),smoothstep(.85,1.,hu));
+  float df=max(0.,dot(n,l));vec3 g=mix(vec3(.030,.036,.044),vec3(.12,.135,.15),n3(x*7.)*.6+.4*n3(x*vec3(3.,19.,3.)))*(.45+.8*df);
+  vec3 c=g+f1*f*(.62+.42*str)*(1.-.55*fr)*(.55+.75*b)*1.55;return c+gloss(n,v,l,.045)*.8;}`)},
+{id:'luna',n:'Piedra luna',f:'Adularescencia',d:'Dos feldespatos en capas dispersan la luz. El resultado es una niebla azul que parece flotar dentro.',tint:[.55,.75,1],sway:.34,tilt:0,
+ src:()=>SOLID(CAB('1.10','.88','.74'),GLOSS+`
+ vec3 shade(vec3 x,vec3 n,vec3 v,vec3 l,vec3 h){vec3 d=refract(-v,n,1./1.52);vec3 c=vec3(.050,.060,.082)*(.6+.6*n3(x*3.));vec3 e=n-h;
+  for(int i=0;i<5;i++){float k=float(i)/5.;vec3 y=x+d*(.08+.55*k);float cl=n3(y*vec3(2.2,3.4,5.)+vec3(t*.05,0.,t*.07))*.6+n3(y*vec3(5.,9.,14.)-t*.04)*.4;vec3 q0=e+vec3(.10*sin(t*.3+k*3.),.08*cos(t*.27),0.)*.6;
+   float g=exp(-dot(q0.xy,q0.xy)*mix(7.,2.0,k));c+=mix(vec3(.90,.96,1.),vec3(.16,.44,1.),k)*g*(.35+.95*cl)*.29;}
+  c+=vec3(.35,.55,.95)*pow(1.-max(0.,dot(n,v)),2.5)*.40;float cr=smoothstep(.035,.0,abs(x.y*.9+.22*sin(x.x*2.+1.)-.22))*n3(x*8.);c+=vec3(.5,.7,1.)*cr*.12;return c+gloss(n,v,l,.05);}`)},
+{id:'tigre',n:'Ojo de tigre',f:'Chatoyancia',d:'Fibras de crocidolita atrapadas en cuarzo. Su hierro oxidado da el oro, y una banda de luz se desliza de lado a lado.',tint:[1,.60,.12],sway:.46,tilt:0,
+ src:()=>SOLID(CAB('1.12','.90','.72'),GLOSS+`
+ vec3 shade(vec3 x,vec3 n,vec3 v,vec3 l,vec3 h){float wv=.20*sin(x.x*2.3+1.)+.09*sin(x.x*5.1);float y=x.y+wv;float b=n3(vec3(x.x*.7,y*7.,2.))*.6+n3(vec3(x.x*1.3,y*19.,7.))*.4;
+  float bend=(n3(vec3(x.x*2.,y*6.,4.))-.5)*.85;vec3 d=normalize(vec3(bend*.45,1.,bend));vec3 e=n-h;float k=dot(e,d);float ch=exp(-k*k*26.)+.35*exp(-k*k*5.);
+  float fib=n3(vec3(x.x*95.,y*5.,1.))*.6+n3(vec3(x.x*180.,y*9.,5.))*.4;vec3 dk=vec3(.10,.030,.006),md=vec3(.56,.24,.035),hi=vec3(1.,.76,.26);
+  vec3 c=mix(dk,md,smoothstep(.30,.62,b));c=mix(c,vec3(.05,.085,.11),smoothstep(.66,.78,n3(vec3(x.x*.5,y*4.,13.)))*.75);c*=.38+.62*max(0.,dot(n,l));
+  c+=hi*ch*smoothstep(.22,.62,b)*(.25+1.0*fib)*.88;return c+gloss(n,v,l,.045)*.8;}`)},
+{id:'malaquita',n:'Malaquita',f:'Anillos sin explicación cerrada',d:'Carbonato de cobre en capas. Un estudio de 2020 propone que los círculos nacen de reacciones químicas que oscilan.',tint:[.06,.85,.45],spin:.09,sway:.12,tilt:.25,
+ src:()=>SOLID(`float map(vec3 p){p.x*=.90;p+=.05*vec3(sin(p.y*3.1),sin(p.z*2.7+1.),sin(p.x*3.3+2.));return (length(p*vec3(1.,1.08,1.05))-.98)*.86;}`,GLOSS+`
+ vec3 shade(vec3 x,vec3 n,vec3 v,vec3 l,vec3 h){float a=9.,b=9.,id=0.;for(int i=0;i<11;i++){float f=float(i);vec3 c=normalize(h3(vec3(f*3.1,f*1.7+2.,5.))-.5)*(.98+.0*f);float s=.65+.8*h3(vec3(f,9.,1.)).x;float d=length(x-c)/s;if(d<a){b=a;a=d;id=f;}else b=min(b,d);}
+  float m=a+.018*(n3(x*8.)-.5)*2.;m=mix(m,m-.5*(b-a),0.);float ph=m*50.-t*.35;float w=sin(ph)+.55*sin(ph*.37+id)+.35*sin(ph*2.7);float fine=sin(m*230.);
+  vec3 c=mix(vec3(.0,.075,.045),vec3(.02,.40,.21),smoothstep(-1.2,.1,w));c=mix(c,vec3(.36,.90,.60),smoothstep(.35,1.35,w));c*=.86+.14*fine;
+  float seam=smoothstep(.0,.05,b-a);c*=mix(.42,1.,seam);float silk=pow(max(0.,dot(normalize(n+.35*vec3(sin(m*50.),cos(m*50.),0.)*.4),h)),12.);
+  c*=.30+.95*max(0.,dot(n,l));c+=vec3(.35,1.,.65)*silk*.28;return c+gloss(n,v,l,.05);}`)},
+{id:'lapislazuli',n:'Lapislázuli',f:'Un cielo nocturno en roca',d:'No es un mineral sino varios: lazurita azul, pirita dorada y calcita blanca. En Afganistán se extrae desde hace milenios.',tint:[.14,.28,1],spin:.12,tilt:.35,
+ src:()=>SOLID(`float map(vec3 p){return length(p)-1.0;}`,GLOSS+`
+ vec3 shade(vec3 x,vec3 n,vec3 v,vec3 l,vec3 h){float a=n3(x*2.6)*.55+n3(x*6.)*.30+n3(x*15.)*.15;vec3 c=mix(vec3(.006,.014,.13),vec3(.03,.13,.78),smoothstep(.28,.72,a));c=mix(c,vec3(.12,.10,.62),smoothstep(.55,.8,n3(x*3.7+9.))*.5);
+  float ve=n3(x*vec3(1.6,4.6,1.6)+n3(x*3.)*2.+4.);float cal=smoothstep(.66,.84,ve)*(.4+.6*n3(x*20.));c=mix(c,vec3(.62,.70,.86),cal*.55);
+  c*=.10+1.05*max(0.,dot(n,l));float au=0.;vec3 gg=vec3(0.);for(int i=0;i<3;i++){float s=i==0?9.:i==1?19.:38.;vec3 g=x*s,id=floor(g),r=h3(id+float(i)*7.);float cl=smoothstep(.45,.70,n3(x*2.1+15.)+.12*float(i));
+   float m=step(.90-.12*cl,r.x)*smoothstep(.34,.18,length((g-id-.5-(r-.5)*.4)*(1.+r.yzx)));vec3 fn=normalize(n+(r-.5)*1.1);gg+=m*vec3(1.,.74,.26)*(.10+1.9*pow(max(0.,dot(fn,h)),14.)+.55*max(0.,dot(fn,l))+.8*pow(.5+.5*sin(t*(.6+r.y)+r.z*40.),18.));au=max(au,m);}
+  c=mix(c,vec3(0.),au*.8)+gg;c+=vec3(.10,.28,1.)*pow(1.-max(0.,dot(n,v)),3.)*.75*(.3+.7*max(0.,dot(n,l)+.3));return c+gloss(n,v,l,.03)*.6;}`)},
+{id:'fluorita',n:'Fluorita',f:'La piedra que dio nombre a la fluorescencia',d:'Cubos con zonas de color. Cuando la sala se apaga y entra luz ultravioleta, muchos ejemplares brillan en azul violeta.',tint:[.45,.40,1],spin:.13,tilt:.45,clu:'fluorita',cyc:12,
+ src:()=>GLASS(BOX(6,'.012'),`vec3 vol(vec3 p,out vec3 g,vec3 l){vec3 u=abs(K[0]*(p-KP[0]));float m=9.,z=0.;for(int i=0;i<6;i++){vec3 w=abs(K[i]*(p-KP[i]))/KS[i];float k=max(w.x,max(w.y,w.z));if(k<m){m=k;}}z=clamp(m,0.,1.);
+  float b=.5+.5*sin(z*22.);vec3 vi=vec3(1.7,2.6,.35),ve=vec3(2.2,.35,1.15);vec3 a=mix(ve,vi,smoothstep(.45,.75,z)+.25*(b-.5))*(.55+.8*b*z);
+  g=mix(vec3(.02,.05,.05),vec3(.09,.20,1.)*(.22+.75*b*z)*(.75+.25*sin(t*2.+z*8.)),ev)+vec3(1.)*pow(n3(p*19.),10.)*2.*(1.-ev*.6);return a*(1.-.35*ev);}`,{uni:CUNI(6),ior:1.434,R:1.4})},
+{id:'turmalina',n:'Turmalina sandía',f:'Un cristal que cambió de receta',d:'La química del agua varió mientras crecía. El manganeso dejó el centro rosa y el borde se cerró en verde.',tint:[1,.35,.55],sway:.42,tilt:.0,clu:'turmalina',
+ src:()=>SOLID(`int KI;float tri(vec2 p){float a=dot(p,vec2(0.,1.)),b=dot(p,vec2(.866,-.5)),c=dot(p,vec2(-.866,-.5));return smax(smax(a,b,.42),c,.42);}
+ float map(vec3 p){float d=9.;for(int i=0;i<3;i++){vec3 u=(K[i]*(p-KP[i])).xzy;float h=smax(tri(u.xy)-KS[i].x*.72,abs(u.z)-KS[i].y*(.5+.5*KS[i].x),.03);if(h<d){d=h;KI=i;}}return d*.85;}`,GLOSS+`
+ vec3 shade(vec3 x,vec3 n,vec3 v,vec3 l,vec3 h){map(x);int i=KI;vec3 u=(K[i]*(x-KP[i])).xzy,L=(K[i]*l).xzy;float R=KS[i].x*.72,z=clamp(tri(u.xy)/R,0.,1.);float nz=n3(vec3(u.xy*6.,float(i)*5.));z+=.05*(nz-.5);float a=atan(u.y,u.x);
+  float ln=.5+.5*sin(z*95.+nz*4.);float bk=.32+.72*exp(-dot(u.xy/R-L.xy*.7,u.xy/R-L.xy*.7)*1.1);
+  vec3 c=mix(vec3(1.,.10,.36),vec3(1.,.40,.58),smoothstep(.0,.60,z));c=mix(c,vec3(1.,.90,.86),smoothstep(.60,.72,z));c=mix(c,vec3(.45,.95,.42),smoothstep(.75,.82,z));c=mix(c,vec3(.02,.42,.16),smoothstep(.86,.97,z));
+  c*=bk*(.80+.24*ln);float cr=smoothstep(.10,.0,abs(fract(a*2.2+n3(vec3(u.xy*3.,2.))*1.6)-.5))*smoothstep(.15,.5,n3(vec3(u.xy*4.,8.)))*smoothstep(1.,.3,z);c=mix(c,vec3(1.,.86,.90)*bk,cr*.35);
+  c+=vec3(1.,.9,.95)*pow(n3(vec3(u.xy*30.,t*.0)),7.)*bk*1.6;if(abs(dot(n,vec3(K[i][0].y,K[i][1].y,K[i][2].y)))<.6)c*=.6;return c+gloss(n,v,l,.05);}`,{uni:CUNI(3),R:1.5})},
+{id:'bismuto',n:'Bismuto',f:'Escaleras con arcoíris de óxido',d:'Un metal plateado. Los bordes crecen antes que el centro y dejan escalones, y una película de óxido finísima los pinta. Los cristales así suelen crearse en laboratorio.',tint:[1,.45,.75],spin:.14,tilt:.50,clu:'bismuto',
+ src:()=>SOLID(`int KI;float ST;float hop(vec3 p,float s){p/=s;vec3 a=abs(p);float mz=max(a.x,max(a.y,a.z));vec2 r2=a.z>=a.x&&a.z>=a.y?a.xy:(a.x>=a.y?a.yz:a.xz);float r=max(r2.x,r2.y);
+  float k=clamp(floor((1.-r)*8.5),0.,7.);ST=k;float dep=k*.092;float fl=mz-(1.-dep);return max(mz-1.,fl)*s*.42;}
+ float map(vec3 p){float d=9.;float sv=0.;for(int i=0;i<4;i++){float h=hop(K[i]*(p-KP[i]),KS[i].x);if(h<d){d=h;KI=i;sv=ST;}}ST=sv;return d;}`,GLOSS+`
+ vec3 shade(vec3 x,vec3 n,vec3 v,vec3 l,vec3 h){map(x);float st=ST;vec3 u=K[KI]*(x-KP[KI])/KS[KI].x;float cs=max(0.,dot(n,v));float w=.16*st+.55*n3(u*1.6+float(KI)*4.)+.30*(1.-cs)+.10*n3(u*7.)+t*.018+.13*float(KI);
+  vec3 f=pow(film(w)*.92+.10,vec3(1.35));f=mix(f,vec3(dot(f,vec3(.33))),.16);vec3 r=reflect(-v,n);float ln=.88+.12*sin(dot(u,vec3(1.))*90.);float ao=mix(1.,.40,st/7.);
+  vec3 c=f*(env(r)*1.55+.20+.75*max(0.,dot(n,l)))*ln*ao;c+=vec3(1.,.95,.9)*pow(max(0.,dot(n,h)),40.)*1.1*ao;return c;}`,{uni:CUNI(4),R:1.45,n:130,k:1,e:.0022})},
+{id:'pirita',n:'Pirita',f:'Cubos perfectos sin tallar',d:'Sulfuro de hierro, el oro de los tontos. En Navajún, La Rioja, salen de la roca cubos con caras de espejo.',tint:[1,.76,.34],spin:.12,tilt:.42,clu:'pirita',
+ src:()=>SOLID(BOX(5,'.006'),GLOSS+`
+ vec3 shade(vec3 x,vec3 n,vec3 v,vec3 l,vec3 h){map(x);int i=KI;vec3 u=K[i]*(x-KP[i]),m=K[i]*n,a=abs(m);float s=a.x>.7?u.y:(a.y>.7?u.z:u.x);float g=(n3(vec3(s*46.,float(i)*3.,1.))-.5)*.9+(n3(vec3(s*150.,2.,float(i)))-.5)*.5;
+  vec3 ax=a.x>.7?vec3(0.,1.,0.):(a.y>.7?vec3(0.,0.,1.):vec3(1.,0.,0.));vec3 nn=normalize(n+transpose(K[i])*ax*g*.13);vec3 r=reflect(-v,nn);
+  float pit=smoothstep(.74,.84,n3(u*26.));vec3 au=mix(vec3(1.,.80,.42),vec3(.86,.70,.40),n3(u*3.));vec3 c=au*(env(r)*1.45+.05+.38*max(0.,dot(nn,l)))*(1.-.45*pit);
+  c+=vec3(1.,.92,.70)*pow(max(0.,dot(nn,h)),34.)*1.25;vec3 e=abs(u)/KS[i];float ed=max(min(e.x,e.y),max(min(e.y,e.z),min(e.x,e.z)));c+=au*smoothstep(.975,.995,ed)*.35;return c;}`,{uni:CUNI(5),R:1.4})}
+];
+const F_BL=H+`in vec2 q;out vec4 o;uniform sampler2D src;uniform vec2 d;uniform float cut;void main(){vec3 c=vec3(0.);float s=0.;
+ for(int i=-5;i<=5;i++){float w=exp(-float(i*i)*.09);vec3 k=texture(src,q+d*float(i)).rgb;c+=max(vec3(0.),k-cut)*w;s+=w;}o=vec4(c/s,1.);}`;
+
+/* ---------- Alfabeto: cada letra se elige por su forma, no solo por su brillo ---------- */
+const GLY=[...` .,:;'\`+*^"<>(){}?7cvxzsoaeunrXYJUCLQO0Zmwqpdbkh#MW&8%B@$/\-_~=|![]iltfj`],NG=GLY.length;
+const NL=GLY.indexOf('-'); // desde aquí, trazos rectos: solo para bordes
+const F_PICK=H+LIB+`in vec2 q;out vec4 o;uniform sampler2D scn,vec_;uniform vec2 grid;uniform float sty;
+float L(vec2 u){vec3 c=texture(scn,u).rgb;return pow(min(1.,max(dot(c,vec3(.36,.50,.14)),max(c.r,max(c.g,c.b))*.62)),.72);}
+void main(){vec2 id=floor(gl_FragCoord.xy);float v[8];float m=0.;
+ for(int j=0;j<4;j++)for(int i=0;i<2;i++){float l=L((id+vec2((float(i)+.5)/2.,(float(j)+.5)/4.))/grid);v[j*2+i]=l;m=max(m,l);}
+ float n=h1(id)-.5;for(int i=0;i<8;i++)v[i]=m*pow(v[i]/max(m,.001),1.7)*(1.+n*.7)+.05*n*step(.02,m)*(h1(id+float(i)*7.)-.2);
+ vec4 A=vec4(v[0],v[1],v[2],v[3]),B=vec4(v[4],v[5],v[6],v[7]);float best=1e9;int k=0;
+ for(int g=0;g<${NG};g++){vec4 a=texelFetch(vec_,ivec2(g,0),0)-A,b=texelFetch(vec_,ivec2(g,1),0)-B;float d=dot(a,a)+dot(b,b)+(g>=${NL}?(.55*m*m+.02)*(1.+sty*5.):0.);if(d<best){best=d;k=g;}}
+ if(sty>.5&&m<.24)k=0;
+ o=vec4(float(k)/255.,m,0.,1.);}`;
+const F_OUT=H+LIB+`in vec2 q;out vec4 o;uniform sampler2D scn,pick,atlas,b1,b2;uniform vec2 res,cell,grid;uniform float t,fade,sty;
+void main(){vec2 px=gl_FragCoord.xy,id=floor(px/cell),l=(px-id*cell)/cell;
+ float g=floor(texelFetch(pick,ivec2(id),0).r*255.+.5);
+ float ink=texelFetch(atlas,ivec2(int(g*cell.x+floor(l.x*cell.x)),int(cell.y-1.-floor(l.y*cell.y))),0).r;
+ vec2 u=(id+.5)/grid,h=.25/grid;
+ vec3 c=(texture(scn,u+h).rgb+texture(scn,u-h).rgb+texture(scn,u+vec2(h.x,-h.y)).rgb+texture(scn,u+vec2(-h.x,h.y)).rgb)*.25;
+ vec3 hi=texture(scn,q).rgb;float m=max(c.r,max(c.g,c.b));
+ vec3 hot=c/max(m,.001)*pow(m,.70);
+ vec3 r=hot*ink*1.10+hi*.62+texture(b1,q).rgb*.42+texture(b2,q).rgb*.55;
+ if(sty>.5)r=hot*ink*1.75+c*.09*step(.5,ink+step(.12,m))+texture(b1,q).rgb*.30+texture(b2,q).rgb*.22;  // clásico: solo letras y su resplandor
+ vec2 v=q-.5;r*=1.-dot(v,v)*.75;
+ r=1.-exp(-r*1.35*fade);r+=(h1(px+fract(t))-.5)*.012;o=vec4(r,1.);}`;
+
+function prog(v,f){const p=gl.createProgram();for(const [k,s] of [[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const o=gl.createShader(k);gl.shaderSource(o,s);gl.compileShader(o);
+  if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error('shader error',gl.getShaderInfoLog(o),s.slice(80,220));gl.attachShader(p,o)}
+  gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))console.error('link error',gl.getProgramInfoLog(p));const c={};return{p,u:n=>n in c?c[n]:(c[n]=gl.getUniformLocation(p,n))}}
+
+function tex(w,h,int,fmt,type,filt,data){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,int,w,h,0,fmt,type,data||null);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,filt);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,filt);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return t}
+function rt(w,h,kind,data){w=Math.max(2,Math.round(w));h=Math.max(2,Math.round(h));
+  const t=kind==='b'?tex(w,h,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,gl.NEAREST):kind==='f'&&F32?tex(w,h,gl.RGBA32F,gl.RGBA,gl.FLOAT,gl.NEAREST,data):tex(w,h,gl.RGBA16F,gl.RGBA,kind==='f'?gl.FLOAT:gl.HALF_FLOAT,kind==='f'?gl.NEAREST:gl.LINEAR,data);
+  const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);gl.clearColor(0,0,0,0);if(!data)gl.clear(gl.COLOR_BUFFER_BIT);return{t,f,w,h}}
+const kill=r=>{if(r){gl.deleteTexture(r.t);gl.deleteFramebuffer(r.f)}};
+
+let W=0,Hh=0,asp=1,cw=5,ch=9,G=null,scale=1,atl=null,vecT=null;
+let sty='seda',nsty=null,next=null,fade=0;
+const small=()=>Math.min(innerWidth,innerHeight)<560;
+function atlas(){
+  const c=document.createElement('canvas');c.width=cw*NG;c.height=ch;const x=c.getContext('2d',{willReadFrequently:true});x.fillStyle='#000';x.fillRect(0,0,c.width,ch);x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';
+  x.font=`700 ${Math.round(ch*1.02)}px Consolas,"Cascadia Mono",Menlo,"DejaVu Sans Mono",monospace`;
+  GLY.forEach((g,i)=>{x.save();x.beginPath();x.rect(i*cw,0,cw,ch);x.clip();x.fillText(g,(i+.5)*cw,ch*.52);x.restore()});
+  const d=x.getImageData(0,0,c.width,ch).data,v=new Float32Array(NG*8);let mx=0;
+  for(let g=0;g<NG;g++){const n=new Float32Array(8);for(let y=0;y<ch;y++)for(let i=0;i<cw;i++){const k=(3-Math.min(3,Math.floor((y+.5)/ch*4)))*2+(i+.5<cw/2?0:1);v[g*8+k]+=d[(y*c.width+g*cw+i)*4]/255;n[k]++}
+    for(let k=0;k<8;k++){v[g*8+k]/=n[k]||1;mx=Math.max(mx,v[g*8+k])}}
+  const b=new Uint8Array(NG*8);for(let g=0;g<NG;g++)for(let k=0;k<8;k++)b[(k<4?0:NG*4)+g*4+k%4]=Math.min(255,v[g*8+k]/(mx*.86)*255);
+  if(atl){gl.deleteTexture(atl);gl.deleteTexture(vecT)}
+  atl=tex(c.width,ch,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,gl.NEAREST);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);
+  vecT=tex(NG,2,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,gl.NEAREST,b);
+}
+
+function resize(){const dpr=Math.min(2,devicePixelRatio||1);W=Math.max(200,Math.round(innerWidth*dpr));Hh=Math.max(200,Math.round(innerHeight*dpr));cv.width=W;cv.height=Hh;asp=W/Hh;
+  ch=Math.max(7,Math.round((sty==='clasico'?(small()?10.5:15):(small()?8.5:11))*.84*dpr));cw=Math.max(4,Math.round(ch*.54));view();atlas()}
+function view(){if(G){[G.s,G.b1a,G.b1b,G.b2a,G.b2b,G.pick].forEach(kill);gl.deleteRenderbuffer(G.d)}
+  const k=Math.min(1,1360/Math.max(W,Hh))*scale,w=Math.round(W*k),h=Math.round(Hh*k);G={s:rt(w,h,'h'),b1a:rt(w/4,h/4,'h'),b1b:rt(w/4,h/4,'h'),b2a:rt(w/14,h/14,'h'),b2b:rt(w/14,h/14,'h'),pick:rt(Math.ceil(W/cw),Math.ceil(Hh/ch),'b')};
+  G.d=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,G.d);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,G.s.w,G.s.h);gl.bindFramebuffer(gl.FRAMEBUFFER,G.s.f);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,G.d)}
+const empty=gl.createVertexArray();
+function pass(p,dst,tx,un){
+  gl.useProgram(p.p);gl.bindFramebuffer(gl.FRAMEBUFFER,dst?dst.f:null);gl.viewport(0,0,dst?dst.w:W,dst?dst.h:Hh);let i=0;
+  for(const k in tx){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,tx[k]);gl.uniform1i(p.u(k),i++)}
+  for(const k in un){const v=un[k];Array.isArray(v)?(v.length===2?gl.uniform2f(p.u(k),...v):v.length===3?gl.uniform3f(p.u(k),...v):gl.uniform4f(p.u(k),...v)):gl.uniform1f(p.u(k),v)}
+}
+const draw=()=>{gl.bindVertexArray(empty);gl.drawArrays(gl.TRIANGLES,0,3)};
+const full=(...a)=>{pass(...a);draw()};
+
+
+
+const mul=(a,b)=>{const r=[];for(let i=0;i<3;i++)for(let j=0;j<3;j++)r.push(a[i*3]*b[j]+a[i*3+1]*b[3+j]+a[i*3+2]*b[6+j]);return r};
+const rot=(x,y,z,a)=>{const l=Math.hypot(x,y,z)||1;x/=l;y/=l;z/=l;const c=Math.cos(a),s=Math.sin(a),k=1-c;return[c+x*x*k,x*y*k-z*s,x*z*k+y*s,y*x*k+z*s,c+y*y*k,y*z*k-x*s,z*x*k-y*s,z*y*k+x*s,c+z*z*k]};
+/* ================= SALA ================= */
+const Q={bl:prog(QV,F_BL),pick:prog(QV,F_PICK),out:prog(QV,F_OUT)},made={};
+const tallas={brilliant:brilliant(),oval:brilliant(1.22,.95),steps:steps()};
+function program(p){if(made[p.id])return made[p.id];const g=made[p.id]=prog(QV,p.src());gl.useProgram(g.p);
+  if(p.clu){const c=CLU[p.clu];gl.uniformMatrix3fv(g.u('K[0]'),true,c.flatMap(k=>k.m));gl.uniform3fv(g.u('KS[0]'),c.flatMap(k=>k.s));gl.uniform3fv(g.u('KP[0]'),c.flatMap(k=>k.p))}
+  if(p.gem){const f=tallas[p.gem];gl.uniform4fv(g.u('PL[0]'),f.flat());gl.uniform1i(g.u('NP'),f.length)}return g}
+let T=rnd(20,300);const luz=[.3,.5,.8],mano={x:0,y:0,at:-99};
+function piedra(p,dt){
+  const libre=T-mano.at>4,a=libre?[.80*Math.sin(T*.43),.30+.50*Math.sin(T*.31+1),.72]:[mano.x*1.05,mano.y*.95,.72],e=1-Math.exp(-dt*(libre?.9:5));for(let i=0;i<3;i++)luz[i]+=(a[i]-luz[i])*e;
+  const l=Math.hypot(...luz),L=luz.map(v=>v/l),w=p.sway||0;
+  const M=mul(rot(0,1,0,w*Math.sin(T*.29)),mul(rot(1,0,0,(p.tilt||0)+(w*.42+.05)*Math.sin(T*.37+1)),rot(0,1,0,(p.spin||p.turn||0)*T)));
+  const ev=p.cyc?sm(.5+.95*Math.sin(T*TAU/p.cyc)):0,g=program(p);
+  pass(g,G.s,{},{t:T,asp,hv:.282*Math.max(1,.98/asp),ev,Lw:L,tint:p.tint,tint2:p.tint});gl.uniformMatrix3fv(g.u('M'),true,M);draw()}
+function finish(){
+  full(Q.bl,G.b1a,{src:G.s.t},{d:[1/G.b1a.w,0],cut:.30});full(Q.bl,G.b1b,{src:G.b1a.t},{d:[0,1/G.b1a.h],cut:0});
+  full(Q.bl,G.b2a,{src:G.b1b.t},{d:[1/G.b2a.w,0],cut:0});full(Q.bl,G.b2b,{src:G.b2a.t},{d:[0,1/G.b2a.h],cut:0});
+  const grid=[W/cw,Hh/ch],s=sty==='clasico'?1:0;full(Q.pick,G.pick,{scn:G.s.t,vec_:vecT},{grid,sty:s});
+  full(Q.out,null,{scn:G.s.t,pick:G.pick.t,atlas:atl,b1:G.b1b.t,b2:G.b2b.t},{res:[W,Hh],cell:[cw,ch],grid,t:T,fade:sm(fade),sty:s})}
+let cur=PIEDRAS[0];
+const L=$('lista'),tabs=PIEDRAS.map(p=>{const b=document.createElement('button');b.type='button';b.textContent=p.n;b.onclick=()=>go(p);L.append(b);return b});
+const sb=[...document.querySelectorAll('[data-s]')];
+function ficha(p){$('nom').textContent=p.n;$('fen').textContent=p.f;$('des').textContent=p.d;document.documentElement.style.setProperty('--tint',`rgb(${p.tint.map(v=>Math.round((.25+.75*v)*255))})`);
+  
+  tabs.forEach((b,i)=>{const on=PIEDRAS[i]===p;b.setAttribute('aria-pressed',String(on));if(on)L.scrollTo({left:b.offsetLeft-L.offsetLeft-L.clientWidth/2+b.offsetWidth/2,behavior:'smooth'})})}
+function go(p,first){if(!p)return;ficha(p);if(!first)wake();if(first){cur=p;return}next=p===cur?null:p;if(!host.wall)try{history.replaceState(null,'','#'+p.id)}catch(e){}}
+function style(v,first){if(v!=='clasico')v='seda';sb.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.s===v)));if(first)sty=v;else{nsty=v;if(!host.wall)try{localStorage.setItem('lapidario.estilo',v)}catch(e){}}}
+sb.forEach(b=>b.onclick=()=>style(b.dataset.s));{let v=null;if(!host.wall)try{v=localStorage.getItem('lapidario.estilo')}catch(e){}style(v,true)}
+const byHash=()=>PIEDRAS.find(p=>'#'+p.id===location.hash);
+addEventListener('hashchange',()=>go(byHash()));
+let idle=0;function wake(){$('ui').classList.remove('off');clearTimeout(idle);idle=setTimeout(()=>$('ui').classList.add('off'),5500)}
+for(const e of ['pointermove','pointerdown','keydown'])addEventListener(e,wake);wake();
+const luzA=e=>{mano.x=(e.clientX/innerWidth*2-1)*Math.min(1.2,asp*.7);mano.y=1-e.clientY/innerHeight*2;mano.at=T};
+addEventListener('pointermove',luzA);addEventListener('pointerdown',luzA);
+addEventListener('keydown',e=>{const k=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(k)go(PIEDRAS[(PIEDRAS.indexOf(next||cur)+k+PIEDRAS.length)%PIEDRAS.length])});
+let tour=0,turnT=0;const CADA=[0,120,600];
+host.ready((k,v)=>{if(k==='piedra')go(PIEDRAS[+v]);if(k==='rotar'){tour=CADA[+v]||0;turnT=0}if(k==='estilo')style(+v?'clasico':'seda')});
+if(!host.wall||!next)go(byHash()||next||cur,true);
+resize();
+let rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(resize,150)});
+cv.addEventListener('webglcontextlost',e=>{e.preventDefault();setTimeout(()=>location.reload(),800)});
+const slow=matchMedia('(prefers-reduced-motion: reduce)').matches?.35:1;let last=performance.now(),avg=16,seen=0;
+function frame(n){requestAnimationFrame(frame);if(host.skip(n-last)){if(!host.on)last=n;return}const raw=n-last;last=n;if(document.hidden)return;const dt=clamp(raw/1000,.001,.04)*slow,fd=Math.min(.12,raw/1000);T+=dt;
+  if(tour&&(turnT+=fd)>tour){turnT=0;go(PIEDRAS[(PIEDRAS.indexOf(cur)+1)%PIEDRAS.length])}
+  if(next||nsty){fade-=fd*2.6;if(fade<=0){fade=0;if(next)cur=next;if(nsty){sty=nsty;nsty=null;resize()}next=null;seen=-30;avg=16}}else fade=Math.min(1,fade+fd*1.3);
+  piedra(cur,dt);finish();
+  if(raw<250){avg=mix(avg,raw,.04);if(++seen>70&&avg>Math.max(22,1400/host.cap)&&scale>.42){scale*=.82;view();seen=0;avg=16}}}
+requestAnimationFrame(frame);
+})();
+</script>
+
+</html>

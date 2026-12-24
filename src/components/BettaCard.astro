@@ -1,0 +1,12 @@
+---
+import LiveCard from './LiveCard.astro';
+import { bettaPath, posterPath, previewPath, type Betta } from '../data/bettas';
+
+interface Props {
+  betta: Betta;
+  eager?: boolean;
+}
+const { betta, eager = false } = Astro.props;
+---
+
+<LiveCard href={bettaPath(betta.slug)} name={betta.name} summary={betta.summary} poster={posterPath(betta.slug)} preview={previewPath(betta.slug)} eager={eager} />

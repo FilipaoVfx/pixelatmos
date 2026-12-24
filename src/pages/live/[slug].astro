@@ -1,0 +1,58 @@
+---
+/**
+ * Only the piece, filling the window: the address people paste into a live
+ * wallpaper app. No layout, analytics or cookie banner, and kept out of search
+ * so the full page is the one that ranks.
+ *
+ * Bettas read a name after the #. The other pieces read their options from the
+ * query string; see playerUrl() in src/data/live-art.ts.
+ */
+export const prerender = true;
+import { BettaViewer } from '../../features/bettas';
+import { BETTAS } from '../../data/bettas';
+import { LIVE_ITEMS, type LiveItem } from '../../data/live-art';
+import '../../index.css';
+
+export function getStaticPaths() {
+  return LIVE_ITEMS.map((item) => ({ params: { slug: item.slug }, props: { item } }));
+}
+const { item } = Astro.props as { item: LiveItem };
+const isBetta = BETTAS.some((b) => b.slug === item.slug);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex, follow" />
+    <link rel="canonical" href={`https://pixelatmos.com${item.page}`} />
+    <link rel="icon" type="image/x-icon" href="/iconCulture.ico" />
+    <title>{item.name} — Pixelatmos</title>
+  </head>
+  <body class="live">
+    {isBetta
+      ? <BettaViewer slug={item.slug} bare client:only="react" />
+      : <iframe id="player" data-slug={item.slug} title={`${item.name}. ${item.summary}`}></iframe>}
+  </body>
+</html>
+
+<script>
+  import { PIECES, playerUrl } from '../../data/live-art';
+
+  const frame = document.getElementById('player') as HTMLIFrameElement | null;
+  const piece = PIECES.find((p) => p.slug === frame?.dataset.slug);
+  if (frame && piece) {
+    frame.src = playerUrl(piece, location.search, { fps: 30 });
+    // Lively Wallpaper reports pauses to the page it opened; pass them on.
+    type Host = Window & { livelyWallpaperPlaybackChanged?: (json: string) => void };
+    (window as Host).livelyWallpaperPlaybackChanged = (json) => (frame.contentWindow as Host | null)?.livelyWallpaperPlaybackChanged?.(json);
+  }
+</script>
+
+<style is:global>
+  body.live { margin: 0; background: #000; overflow: hidden; }
+  /* The site-wide grain and scanlines would sit on top of the piece. */
+  body.live::before, body.live::after { content: none; }
+  #player { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
+</style>

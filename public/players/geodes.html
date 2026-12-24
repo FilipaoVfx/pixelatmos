@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en">
+<!-- Self-contained player, embedded by /live/ and /live-wallpapers/. Ported unchanged from the standalone piece "geodas.html"; edit there and copy again. Options arrive through ?fondo&estilo=…&fps=… or livelyPropertyListener(). -->
+<meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Geodes</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Handjet:wght@500;700&family=Martian+Mono:wdth,wght@87.5,300&display=swap">
+<style>
+/* Layout: la piedra ocupa todo; un rótulo de vitrina mineralógica abajo, que se apaga cuando nadie lo necesita */
+:root{color-scheme:dark;--void:#050407;--ink:#ece6f2;--dim:#a79db4;--line:#3a3344;--gold:#e8b45a;
+  --display:"Handjet","Martian Mono",ui-monospace,monospace;--mono:"Martian Mono",ui-monospace,Consolas,monospace}
+html,body{height:100%}
+body{margin:0;background:var(--void);color:var(--ink);overflow:hidden;font:300 11px/1.6 var(--mono)}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.bar{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:4px 26px;flex-wrap:wrap;
+  padding:10px max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));transition:opacity 1.2s}
+.bar.off{opacity:0}.bar:focus-within{opacity:1}
+.bar button{background:none;border:0;border-bottom:2px solid transparent;color:var(--dim);font:500 24px/1 var(--display);padding:10px 4px 8px;cursor:pointer;letter-spacing:.03em;text-shadow:0 0 8px var(--void),0 0 3px var(--void)}
+.fondo .bar{display:none}
+.sep{width:1px;background:var(--line);margin:8px 0}
+.bar button:hover{color:var(--ink)}
+.bar button[aria-pressed="true"]{color:var(--ink);border-color:var(--gold)}
+.bar button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#err{position:fixed;inset:auto 24px 90px;margin:0}
+@media (prefers-reduced-motion:reduce){.bar{transition:none}}
+</style>
+<canvas id="c" role="img" aria-label="Geodes drawn with glowing characters"></canvas>
+<nav class="bar" id="bar" aria-label="Enfoques">
+  <button type="button" data-k="caida">Caída</button>
+  <button type="button" data-k="interior">Interior</button>
+  <button type="button" data-k="agata">Ágata infinita</button>
+  <span class="sep" aria-hidden="true"></span>
+  <button type="button" data-s="seda">Seda</button>
+  <button type="button" data-s="clasico">Clásico</button>
+</nav>
+<p id="err" hidden>This piece needs WebGL2. Open it in a current version of Chrome, Edge, Firefox or Safari.</p>
+<script>
+/* Modo fondo de escritorio. Se activa con ?fondo o desde los paquetes de Lively Wallpaper: sin menús, con límite de
+   cuadros y en pausa cuando el programa lo pide. Las opciones también se aceptan en la URL: ?fondo&estilo=1&fps=1 */
+(function(){
+  const u=new URLSearchParams(location.search),h=window.host={wall:!!window.FONDO||u.has('fondo'),cap:999,on:true,q:{},fn:null,
+    ready(fn){h.fn=fn;for(const k in h.q)h.put(k,h.q[k])},
+    put(k,v){h.q[k]=v;if(k==='fps')h.cap=+v?60:30;else if(k==='brillo'){const c=document.querySelector('canvas');if(c)c.style.opacity=Math.max(.2,v/100)}else if(h.fn)h.fn(k,v)},
+    skip(ms){return !h.on||ms<1000/h.cap-3}};
+  if(h.wall){h.cap=30;document.documentElement.classList.add('fondo')}
+  window.livelyPropertyListener=(k,v)=>h.put(k,v);
+  window.livelyWallpaperPlaybackChanged=d=>{try{h.on=!JSON.parse(d).IsPaused}catch(e){}};
+  if(h.wall)u.forEach((v,k)=>{if(k!=='fondo'&&v!=='')h.put(k,v==='true'?true:v==='false'?false:+v)});
+})();
+</script>
+<script>
+(async function(){
+'use strict';
+const $=i=>document.getElementById(i),cv=$('c'),gl=cv.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance'});
+const fail=()=>{$('err').hidden=false};if(!gl)return fail();
+const F32=gl.getExtension('EXT_color_buffer_float');if(!F32&&!gl.getExtension('EXT_color_buffer_half_float'))return fail();
+const TAU=Math.PI*2,mix=(a,b,t)=>a+(b-a)*t,clamp=(x,a,b)=>x<a?a:x>b?b:x,sm=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
+const rnd=(a,b)=>a+Math.random()*(b-a),sgn=()=>Math.random()<.5?-1:1;
+
+const H='#version 300 es\nprecision highp float;precision highp int;precision highp sampler2D;\n';
+const QV=H+'out vec2 q;void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);q=p;gl_Position=vec4(p*2.-1.,0.,1.);}';
+const LIB=`
+float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
+vec3 film(float x){return .5+.5*cos(6.2832*(x+vec3(0.,.33,.67)));}`;
+const LIB3=`
+vec3 h3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
+float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+ #define N(a,b,c) h3(i+vec3(a,b,c)).x
+ return mix(mix(mix(N(0,0,0),N(1,0,0),f.x),mix(N(0,1,0),N(1,1,0),f.x),f.y),mix(mix(N(0,0,1),N(1,0,1),f.x),mix(N(0,1,1),N(1,1,1),f.x),f.y),f.z);}`;
+/* Minerales: fondo del cristal, punta, banda clara, banda oscura */
+const MIN=`
+void mineral(int m,out vec3 A,out vec3 B,out vec3 C,out vec3 D){
+ if(m==0){A=vec3(.20,.03,.55);B=vec3(.86,.58,1.);C=vec3(.80,.74,.95);D=vec3(.24,.14,.42);}        // amatista
+ else if(m==1){A=vec3(.0,.14,.62);B=vec3(.38,.86,1.);C=vec3(.72,.88,1.);D=vec3(.03,.20,.46);}     // ágata azul
+ else if(m==2){A=vec3(.0,.30,.24);B=vec3(.50,1.,.80);C=vec3(.80,.96,.86);D=vec3(.02,.30,.30);}    // esmeralda
+ else if(m==3){A=vec3(.62,.09,.0);B=vec3(1.,.74,.26);C=vec3(1.,.84,.58);D=vec3(.60,.13,.04);}     // cornalina
+ else if(m==4){A=vec3(.58,.06,.28);B=vec3(1.,.74,.84);C=vec3(1.,.88,.90);D=vec3(.52,.14,.30);}    // rosa
+ else{A=vec3(.05,.07,.20);B=vec3(.95,.90,1.);C=vec3(.86,.88,.95);D=vec3(.16,.18,.30);}            // cuarzo aurora
+}`;
+
+/* ================= 1 · CAÍDA ================= */
+const F_VOID=H+LIB+`in vec2 q;out vec4 o;uniform float t,asp;uniform vec3 tint;void main(){vec2 p=(q*2.-1.)*vec2(asp,1.);
+ vec3 c=mix(vec3(.010,.008,.018),vec3(.030,.022,.050),q.y);
+ float a=atan(p.x-.3,2.3-p.y);float r=vn(vec2(a*11.+t*.05,t*.08))*vn(vec2(a*25.-t*.07,5.));
+ c+=mix(vec3(.55,.50,.75),tint,.45)*smoothstep(.15,.6,r)*smoothstep(-1.3,1.2,p.y)*.15;
+ c+=tint*.10*exp(-dot(p,p)*.7);
+ // polvo mineral en tres planos
+ for(int i=0;i<3;i++){float z=1.+float(i)*.8;vec2 g=p*vec2(5.,5.)*z+vec2(float(i)*7.3+sin(t*.2+float(i))*.3,t*(1.5-.35*float(i)));vec2 id=floor(g);float s=h1(id);
+  vec2 f=fract(g)-.5-(vec2(h1(id+3.),h1(id+9.))-.5)*.7;f.y*=.5;c+=(tint*.6+.4)*step(.80,s)*smoothstep(.07,.0,length(f))*(.25+.75*pow(.5+.5*sin(t*(1.+s*3.)+s*50.),4.))*.8;}
+ o=vec4(c,1.);}`;
+const V_G=H+`uniform vec3 C;uniform float S,CD,hv,asp;out vec2 sp;void main(){vec2 c=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;
+ float w=(CD-C.z)/CD,r=1.42*S/hv*(1.+S*.30/max(.4,CD-C.z));vec2 p=C.xy/hv/w+c*r/w;sp=p;gl_Position=vec4(p.x/asp,p.y,0.,1.);}`;
+const F_G=H+LIB+LIB3+MIN+`in vec2 sp;out vec4 o;uniform mat3 M;uniform vec3 C,FL;uniform float S,CD,hv,seed,open,t,dim;uniform int min_;
+float shp(vec3 d){return 1.+.11*sin(d.x*2.3+seed)*sin(d.z*2.9+seed*1.7)+.08*sin(d.y*3.7+d.x*2.+seed*2.3)+.05*sin(d.z*5.3-d.x*3.1+seed);}
+// cristales: pirámides hexagonales que apuntan al centro
+vec3 cr(vec3 d){vec3 g=d*4.3+seed*3.1,i0=floor(g-.5);float best=0.,id=0.,fa=0.;
+ for(int k=0;k<8;k++){vec3 i=i0+vec3(k&1,(k>>1)&1,k>>2),r=h3(i),c=i+.18+.64*r,v=g-c;vec3 n=normalize(c-seed*3.1);
+  vec3 a=normalize(cross(n,r-.5+.01)),b=cross(n,a);float x=dot(v,a),y=dot(v,b),h0=abs(x),h1_=abs(x*.5+y*.866),h2=abs(x*.5-y*.866),hx=max(h0,max(h1_,h2));
+  float h=(.66-hx)*(1.+1.1*r.z)+.22*r.x*(x-y);if(h>best){best=h;id=r.x*.6+r.y*.4;fa=hx==h0?0.:hx==h1_?.5:1.;}}
+ return vec3(best,id,fa);}
+float outer(vec3 p,float l,vec3 d){vec3 e=d*FL;return l-shp(e)*(1.+.13*(n3(e*4.+seed)-.5)+.075*(n3(e*11.+seed)-.5)+.03*(n3(e*27.)-.5));}
+float R0;vec3 hitC;
+float map(vec3 p){float l=length(p);vec3 d=p/max(l,1e-4),e=d*FL;float s=shp(e);float cav;R0=s*.71;
+ if(l<R0-.40)cav=R0-.345-l;else{hitC=cr(e);cav=(R0-.30*min(1.12,hitC.x)-l)*.5;}
+ float ou=l>s*1.12?l-s*1.10:outer(p,l,d)*.6;return max(max(ou,p.y),cav);}
+void main(){
+ vec3 ro=vec3(0.,0.,CD),rd=normalize(vec3(sp*hv,-CD));
+ ro=transpose(M)*((ro-C)/S);rd=transpose(M)*rd;
+ float b=dot(ro,rd),c=dot(ro,ro)-1.62,h=b*b-c;if(h<0.)discard;float s=max(0.,-b-sqrt(h)),e=-b+sqrt(h);float d=1.;
+ for(int i=0;i<64;i++){d=map(ro+rd*s);if(d<.0022||s>e)break;s+=max(d,.0016);}
+ if(s>e||d>.02)discard;
+ vec3 p=ro+rd*s;float l=length(p);vec3 dr=p/l,ed=dr*FL;map(p);float r0=R0;vec3 cc=hitC;
+ vec2 k=vec2(.0035,-.0035);vec3 n=normalize(k.xyy*map(p+k.xyy)+k.yyx*map(p+k.yyx)+k.yxy*map(p+k.yxy)+k.xxx*map(p+k.xxx));
+ vec3 A,B,Q,D;mineral(min_,A,B,Q,D);
+ vec3 L1=transpose(M)*normalize(vec3(.45+.35*sin(t*.4),.9,.75)),L2=transpose(M)*normalize(vec3(-.9,-.15,.35)),V=-rd,Hf=normalize(L1+V);
+ float d1=max(0.,dot(n,L1)),d2=max(0.,dot(n,L2)),fr=pow(1.-max(0.,dot(n,V)),4.);vec3 col;
+ float depthIn=clamp(-p.y/.72,0.,1.);
+ if(p.y>-.012&&l>r0-.02){ // corte pulido: bandas de ágata
+  float os=shp(ed),x=clamp((l-r0)/(os-r0),0.,1.);
+  float w=x+.055*(n3(ed*3.+vec3(0.,l*3.,seed))-.5)+.018*(n3(ed*9.+l*6.)-.5);
+  float bd=.5+.5*sin(w*30.+seed*5.),fi=.5+.5*sin(w*118.+3.*n3(ed*4.));
+  col=mix(D,Q,smoothstep(.15,.85,bd));col=mix(col,A*1.3,smoothstep(.55,.9,.5+.5*sin(w*13.+seed*2.))*.6);col*=.80+.30*fi;
+  float qz=smoothstep(.115,.02,w);col=mix(col,mix(vec3(.80,.80,.90),B,.35)*(.45+.55*n3(p*34.)),qz*.88);     // cuarzo lechoso junto a la cavidad
+  float gold=smoothstep(.030,.008,abs(w-.150));col=mix(col,vec3(1.,.70,.24),gold);
+  float cru=smoothstep(.86,.95,w);col=mix(col,vec3(.17,.14,.13)*(.5+n3(p*21.)),cru);
+  float sp1=pow(max(0.,dot(normalize(vec3(.05*(n3(p*7.)-.5),1.,.05*(n3(p*7.+9.)-.5))),Hf)),70.);
+  col*=.24+.50*d1+.22*d2;col+=(.20+gold*1.6)*sp1*(1.-cru)*vec3(1.,.96,.92);col+=film(w*2.+dot(n,V)+t*.05)*.09*(1.-cru);
+  col+=A*open*qz*.18;
+ }else if(l<r0+.01){ // cavidad: cristales con luz por dentro
+  float tip=clamp(cc.x*1.1,0.,1.);
+  vec3 base=mix(A*.60,B,pow(tip,2.2)*.70+.10*cc.y);
+  float tw=pow(.5+.5*sin(t*(1.2+cc.y*2.5)+cc.y*80.),6.),gl=pow(max(0.,dot(n,Hf)),22.),gb=pow(max(0.,dot(reflect(-L2,n),V)),10.);
+  col=base*(.06+1.05*d1*d1+.42*d2)*(1.-.35*depthIn)*(.22+.78*smoothstep(0.,.55,cc.x))*mix(.55,1.15,cc.z);
+  col+=mix(A*1.4,B,tip)*(.08+.34*open)*(.15+.85*tip*tip)*(.75+.25*sin(t*1.1+cc.y*9.));                 // brillo interno
+  col+=vec3(1.,.97,1.)*gl*(.7+2.4*tw)+B*gb*.55+film(cc.y+dot(n,V)*.8+t*.06)*fr*.55+film(cc.y*3.)*tw*.16;
+ }else{ // corteza
+  float r1=n3(ed*9.+seed),r2=n3(ed*31.);vec3 ro1=mix(vec3(.15,.125,.13),vec3(.37,.31,.29),r1);ro1=mix(ro1,D*.55+.05,smoothstep(.55,.8,n3(ed*3.5+7.))*.6);
+  col=ro1*(.6+.6*r2)*(.20+1.55*d1+.60*d2)+vec3(.55,.50,.70)*fr*.45;
+  col+=vec3(1.,.8,.45)*smoothstep(.86,.93,n3(ed*22.+3.))*pow(max(0.,dot(n,Hf)),8.)*.9;
+  col+=mix(A,B,.6)*smoothstep(-.055,.0,p.y)*(.25+open)*.7;                                           // la luz se escapa por la grieta
+ }
+ col*=dim;float z=s*S;o=vec4(col,1.);gl_FragDepth=clamp(z/20.,0.,.999);}`;
+const V_SH=H+LIB+`uniform sampler2D none;uniform vec4 B[10];uniform float t,CD,hv,asp,px;out vec3 c;out float a;uniform vec3 K[10];
+void main(){int g=gl_VertexID/60;float i=float(gl_VertexID%60);vec4 b=B[g];float age=b.w;vec2 s=vec2(i,float(g));
+ vec3 d=normalize(vec3(h1(s),h1(s+31.),h1(s+77.))-.5);float v=.25+1.5*h1(s+5.);vec3 p=b.xyz+d*v*(1.-exp(-age*1.7))*.95+vec3(0.,-.10*age*age*.5,0.);
+ float w=(CD-p.z)/CD;gl_Position=vec4(p.x/hv/asp/w,p.y/hv/w,0.,1.);a=age>4.?0.:exp(-age*.85)*(.35+.65*pow(.5+.5*sin(t*9.+i*7.),2.));if(a<.01)gl_Position=vec4(9.);
+ c=mix(K[g],vec3(1.),.35);gl_PointSize=px*(1.5+5.*h1(s+13.))/w;}`;
+const F_SH=H+`in vec3 c;in float a;out vec4 o;void main(){vec2 d=abs(gl_PointCoord*2.-1.);float k=smoothstep(1.,.1,d.x+d.y);o=vec4(c*k*a*1.6,1.);}`;
+
+/* ================= 2 · INTERIOR ================= */
+const F_IN=H+LIB+LIB3+MIN+`in vec2 q;out vec4 o;uniform float t,asp,z0,roll;uniform vec3 orb;uniform float pul;
+vec2 path(float z){return vec2(sin(z*.21)*.85+sin(z*.093+2.)*.9,cos(z*.17)*.55+sin(z*.071)*.6);}
+float rad(float a,float z){return 1.55+.32*sin(z*.33)+.20*sin(a*2.+z*.42)+.14*sin(a*3.-z*.61+1.)+.42*smoothstep(.55,.95,sin(z*.115+1.));}
+// cristales en la pared desenrollada; devuelve altura, identidad, faceta
+vec3 cr(vec2 u,float per){vec2 i0=floor(u);float best=0.,id=0.,fa=0.;
+ for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 i=i0+vec2(x,y),w=vec2(mod(i.x,per),i.y);float r1=h1(w),r2=h1(w+17.3),r3=h1(w+41.7);
+  vec2 v=u-i-.5-(vec2(r1,r2)-.5)*.62;float an=r3*3.14,ca=cos(an),sa=sin(an);v=vec2(ca*v.x-sa*v.y,sa*v.x+ca*v.y);
+  float hx=max(abs(v.x),max(abs(v.x*.5+v.y*.866),abs(v.x*.5-v.y*.866)));float big=1.+1.9*step(.86,r2);
+  float h=min((.60-hx)*2.1*big,.42+.75*r1*big)+dot(v,vec2(r1-.5,r2-.5))*.7*step(hx,.6);h*=smoothstep(.62,.56,hx);if(h>best){best=h;id=r3;fa=r1;}}
+ return vec3(best,id,fa);}
+vec3 CC;
+float map(vec3 p){vec2 c=p.xy-path(p.z);float r=length(c),a=atan(c.y,c.x),R=rad(a,p.z);float w=R-r;
+ if(w>.98)return w-.80;float per=16.;CC=cr(vec2((a/6.28318+.5)*per,p.z*1.75),per);
+ vec3 f=vec3(c,p.z);return (w-.34*CC.x-.05*n3(p*6.))*.52;}
+void main(){vec2 p=(q*2.-1.)*vec2(asp,1.);float fz=1.25;
+ vec3 ro=vec3(path(z0),z0),ta=vec3(path(z0+2.6),z0+2.6);ro.xy=mix(ro.xy,ro.xy,1.);
+ vec3 w=normalize(ta-ro),u=normalize(cross(w,vec3(sin(roll),cos(roll),0.))),v=cross(u,w);vec3 rd=normalize(p.x*u+p.y*v+fz*w);
+ float s=.05,d=0.,glow=0.;int i;
+ for(i=0;i<84;i++){vec3 x=ro+rd*s;d=map(x);glow+=.010/(.035+dot(x-orb,x-orb)*1.7)*min(1.,d+.05);if(d<.0025*(1.+s*.6)||s>17.)break;s+=d;}
+ vec3 x=ro+rd*s;map(x);vec3 cc=CC;
+ float mz=x.z*.045;int m0=int(mod(floor(mz),6.)),m1=int(mod(floor(mz)+1.,6.));float mk=smoothstep(.62,1.,fract(mz)+.10*(cc.y-.5));
+ vec3 A,B,Q,D,A2,B2,Q2,D2;mineral(m0,A,B,Q,D);mineral(m1,A2,B2,Q2,D2);A=mix(A,A2,mk);B=mix(B,B2,mk);Q=mix(Q,Q2,mk);D=mix(D,D2,mk);
+ vec3 fog=A*.10+vec3(.004,.003,.010);vec3 col=fog;
+ if(s<17.){float e=.004*(1.+s*.3);vec2 k=vec2(e,-e);vec3 n=normalize(k.xyy*map(x+k.xyy)+k.yyx*map(x+k.yyx)+k.yxy*map(x+k.yxy)+k.xxx*map(x+k.xxx));
+  float tip=clamp(cc.x*.85,0.,1.);vec3 V=-rd;
+  vec3 lo=orb-x;float lo2=dot(lo,lo);lo/=sqrt(lo2);float at=1./(1.+lo2*.55);
+  vec3 lc=normalize(ro+u*.6+v*.7-x);float ac=1./(1.+s*s*.22);
+  vec3 base=mix(A*.85,B,pow(tip,2.)*.55+.12*cc.y);
+  float dl=max(0.,dot(n,lo)),dc=max(0.,dot(n,lc)),fr=pow(1.-max(0.,dot(n,V)),3.);
+  col=base*(.05+2.6*dl*at+.75*dc*ac);
+  col+=B*pow(max(0.,dot(reflect(-lo,n),V)),18.)*at*2.6+vec3(1.)*pow(max(0.,dot(reflect(-lc,n),V)),40.)*ac*1.3;
+  col+=mix(A*1.6,B,tip)*at*(.35+.5*tip);                                                              // la luz atraviesa el cristal
+  float wv=exp(-pow((x.z-pul)*.9,2.));col+=mix(B,film(cc.y+x.z*.1),.45)*wv*(.25+1.2*tip);             // el latido recorre la cueva
+  col+=film(cc.y*2.+dot(n,V)+t*.05)*fr*.22*ac*2.;
+  float tw=pow(.5+.5*sin(t*(1.+cc.y*3.)+cc.y*90.),12.);col+=vec3(1.,.97,1.)*tw*tip*.65*step(.55,cc.z);
+  float vein=smoothstep(.10,.0,cc.x)*smoothstep(.60,.80,n3(x*1.6));col=mix(col,vec3(1.,.62,.17)*(.35+1.1*n3(x*14.))*(.12+2.6*dl*at+.9*dc*ac+.9*wv),vein*.85);
+  col*=.45+.55*smoothstep(0.,.45,cc.x+.12);
+  col=mix(fog,col,exp(-s*.115));}
+ col+=(mix(B,vec3(1.,.95,.85),.5))*glow*.95;o=vec4(col,1.);}`;
+
+/* ================= 3 · ÁGATA INFINITA ================= */
+const F_AG=H+LIB+MIN+`in vec2 q;out vec4 o;uniform float t,asp,zoom;uniform vec2 lp;
+const float K=.300;
+float hs(float i,float k){return h1(vec2(mod(i,997.)*1.37+k,k*7.7+3.));}
+float shape(float a,float i){return 1.+.075*sin(a*2.+hs(i,1.)*6.3)+.060*sin(a*3.+hs(i,2.)*6.3)+.035*sin(a*5.+hs(i,3.)*6.3)+.018*sin(a*9.+hs(i,4.)*6.3);}
+// pared de cristales vista de frente: x altura relativa, y identidad, z lado de la faceta
+vec3 fan(float a,float rho,float i,float n,float L,float k){float u=(a/6.28318+.5)*n,best=-1.;vec3 r=vec3(0.);
+ for(int j=-1;j<=1;j++){float id=mod(floor(u)+float(j),n),x1=h1(vec2(id+k,i*1.7)),x2=h1(vec2(id+9.+k,i*2.3));float x=fract(u)-float(j)-.5-(x1-.5)*.45;
+  float w=.62+.35*x2,ln=L*(.50+.75*x1);float body=1.-smoothstep(0.,1.,abs(x+(x2-.5)*rho*.9)/w);float hh=min(1.,(1.-abs(x)/w)*2.1);
+  float top=ln*hh;if(rho<top&&hh>0.){float z=x2+hh*.4;if(z>best){best=z;r=vec3(rho/ln,x1,x/w);}}}
+ return best<0.?vec3(-1.):r;}
+void main(){vec2 p0=(q*2.-1.)*vec2(asp,1.);p0+=.06*vec2(sin(t*.17),cos(t*.13));
+ float fz=fract(zoom),iz=floor(zoom);vec3 col=vec3(0.);float R=2.9;
+ // del más grande al más hondo: gana la geoda más pequeña que contiene el punto
+ float sc=0.,id=0.,rh=9.,an=0.;vec2 pp=p0;float scN=0.;float shN=9.;
+ for(int j=0;j<6;j++){float s=R*pow(K,float(j)-fz)*1.;float i=iz+float(j);float ro=(hs(i,5.)>.5?1.:-1.)*(t*.055+hs(i,6.)*.0);vec2 of=vec2(hs(i,7.)-.5,hs(i,8.)-.5)*.0;
+  float c=cos(ro),sn=sin(ro);vec2 p=mat2(c,sn,-sn,c)*(p0-of*s)/s;float a=atan(p.y,p.x),r=length(p)/shape(a,i);
+  if(r<1.){sc=s;id=i;rh=r;an=a;pp=p;shN=9.;}else if(shN>8.)shN=(r-1.)*s;}
+ if(rh>1.){o=vec4(.02,.018,.025,1.);return;}
+ int m=int(mod(id*5.+floor(hs(id,9.)*2.)*3.,6.));vec3 A,B,Q,D;mineral(m,A,B,Q,D);
+ vec2 dir=normalize(p0+1e-4),L=normalize(vec3(lp-p0,.8)).xy;float face=dot(dir,L);
+ float px=1.5/(sc*400.);
+ float wv=rh+.020*(vn(pp*5.+hs(id,1.)*40.)-.5)+.008*(vn(pp*16.)-.5);
+ float breath=.010*sin(t*.8+id*2.);wv+=breath*smoothstep(1.,.6,rh);
+ if(wv>.565){ // bandas
+  float x=(wv-.565)/.435,ph=hs(id,11.)*20.;
+  float f1=x*(24.+14.*hs(id,12.))+ph+2.2*vn(vec2(x*7.,ph)),s1=sin(f1),fine=sin(x*150.+4.*vn(pp*6.+ph));
+  vec3 c=mix(D,Q,smoothstep(-.75,.65,s1));c=mix(c,A*1.35,smoothstep(.35,.95,sin(x*11.+ph*2.))*.72);c=mix(c,B,smoothstep(.75,1.,sin(x*17.-ph))*.55);
+  c*=.80+.22*fine;
+  float rel=cos(f1)*.5+.25*cos(x*150.);c*=.74+.34*face*rel+.16*face;                                  // relieve pulido
+  float fl=fract(x*1.0-t*.075+hs(id,3.));c+=mix(B,vec3(1.),.35)*exp(-fl*9.)*smoothstep(0.,.03,fl)*.42;  // una luz recorre las bandas
+  float g=smoothstep(.020,.006,abs(x-.085-.02*vn(pp*9.)));c=mix(c,vec3(1.,.70,.24)*(.75+.65*face+.9*pow(max(0.,sin(an*3.+t*.9)),12.)),g);
+  float crust=smoothstep(.885,.93,x);float rk=vn(pp*42.)*.6+vn(pp*95.)*.4;c=mix(c,vec3(.24,.19,.17)*(.35+1.1*rk)*(.75+.5*face),crust);
+  c*=mix(1.,.35,smoothstep(.975,1.,x));col=c;
+ }else{ // cavidad
+  float dep=(.565-wv)/.565;                                                                              // 0 pared, 1 centro
+  col=A*(.05+.16*exp(-dep*3.))+B*.05*exp(-dep*5.);
+  for(int k=0;k<4;k++){float fk=float(k),n=floor(mix(92.,46.,fk/3.)+hs(id,20.+fk)*5.),Lk=mix(.66,.26,fk/3.),rr=dep*1.0;
+   vec3 f=fan(an+fk*.7,rr,id+fk*13.,n,Lk,fk*31.);if(f.x>=0.){
+    float side=f.z<-.18?-1.:f.z>.30?1.:.15;vec2 tn=vec2(-dir.y,dir.x);float tipf=smoothstep(.0,.05,f.x-.60+.55*abs(f.z+.05)*step(0.,f.z+.4));float li=clamp(.40+.60*(dot(tn,L)*side*.95-face*.45)+(tipf-.35)*.34*(f.y>.5?1.:-.6),0.,1.);
+    vec3 b=mix(A*.75,B,pow(f.x,1.4)*.75+.18*f.y);float sh=mix(.30,1.,fk/3.);
+    col=b*(.22+1.05*li)*sh;col+=B*pow(li,7.)*.75*sh;
+    float tw=pow(.5+.5*sin(t*(1.1+f.y*2.4)+f.y*70.),9.);col+=vec3(1.)*tw*pow(li,2.)*.85*sh*step(.35,f.y);
+    col+=film(f.y+li+t*.05)*.10*sh;col=mix(col,vec3(.92,.93,1.)*(.5+.6*li),smoothstep(.16,.0,f.x)*.45);
+    float eg=min(abs(f.z+.18),abs(f.z-.30));col+=B*smoothstep(.05,.0,eg)*.30*sh*(.3+li);col*=.45+.55*smoothstep(1.,.80,abs(f.z));}}
+  float pulse=.5+.5*sin(t*.9+id*1.7);col+=mix(A,B,.6)*exp(-pow((dep-.62)*3.4,2.))*(.10+.18*pulse);
+ }
+ if(shN<8.)col*=mix(.18,1.,smoothstep(0.,.10*sc,shN));                                                 // sombra de la geoda que flota dentro
+ float ed=smoothstep(.0,.035,1.-rh);col*=mix(.5,1.,ed);
+ o=vec4(col*1.02,1.);}`;
+
+const F_BL=H+`in vec2 q;out vec4 o;uniform sampler2D src;uniform vec2 d;uniform float cut;void main(){vec3 c=vec3(0.);float s=0.;
+ for(int i=-5;i<=5;i++){float w=exp(-float(i*i)*.09);vec3 k=texture(src,q+d*float(i)).rgb;c+=max(vec3(0.),k-cut)*w;s+=w;}o=vec4(c/s,1.);}`;
+
+/* ---------- Alfabeto: cada letra se elige por su forma, no solo por su brillo ---------- */
+const GLY=[...` .,:;'\`+*^"<>(){}?7cvxzsoaeunrXYJUCLQO0Zmwqpdbkh#MW&8%B@$/\-_~=|![]iltfj`],NG=GLY.length;
+const NL=GLY.indexOf('-'); // desde aquí, trazos rectos: solo para bordes
+const F_PICK=H+LIB+`in vec2 q;out vec4 o;uniform sampler2D scn,vec_;uniform vec2 grid;uniform float sty;
+float L(vec2 u){vec3 c=texture(scn,u).rgb;return pow(min(1.,max(dot(c,vec3(.36,.50,.14)),max(c.r,max(c.g,c.b))*.62)),.72);}
+void main(){vec2 id=floor(gl_FragCoord.xy);float v[8];float m=0.;
+ for(int j=0;j<4;j++)for(int i=0;i<2;i++){float l=L((id+vec2((float(i)+.5)/2.,(float(j)+.5)/4.))/grid);v[j*2+i]=l;m=max(m,l);}
+ float n=h1(id)-.5;for(int i=0;i<8;i++)v[i]=m*pow(v[i]/max(m,.001),1.7)*(1.+n*.7)+.05*n*step(.02,m)*(h1(id+float(i)*7.)-.2);
+ vec4 A=vec4(v[0],v[1],v[2],v[3]),B=vec4(v[4],v[5],v[6],v[7]);float best=1e9;int k=0;
+ for(int g=0;g<${NG};g++){vec4 a=texelFetch(vec_,ivec2(g,0),0)-A,b=texelFetch(vec_,ivec2(g,1),0)-B;float d=dot(a,a)+dot(b,b)+(g>=${NL}?(.55*m*m+.02)*(1.+sty*5.):0.);if(d<best){best=d;k=g;}}
+ if(sty>.5&&m<.24)k=0;
+ o=vec4(float(k)/255.,m,0.,1.);}`;
+const F_OUT=H+LIB+`in vec2 q;out vec4 o;uniform sampler2D scn,pick,atlas,b1,b2;uniform vec2 res,cell,grid;uniform float t,fade,sty;
+void main(){vec2 px=gl_FragCoord.xy,id=floor(px/cell),l=(px-id*cell)/cell;
+ float g=floor(texelFetch(pick,ivec2(id),0).r*255.+.5);
+ float ink=texelFetch(atlas,ivec2(int(g*cell.x+floor(l.x*cell.x)),int(cell.y-1.-floor(l.y*cell.y))),0).r;
+ vec2 u=(id+.5)/grid,h=.25/grid;
+ vec3 c=(texture(scn,u+h).rgb+texture(scn,u-h).rgb+texture(scn,u+vec2(h.x,-h.y)).rgb+texture(scn,u+vec2(-h.x,h.y)).rgb)*.25;
+ vec3 hi=texture(scn,q).rgb;float m=max(c.r,max(c.g,c.b));
+ vec3 hot=c/max(m,.001)*pow(m,.70);
+ vec3 r=hot*ink*1.10+hi*.62+texture(b1,q).rgb*.42+texture(b2,q).rgb*.55;
+ if(sty>.5)r=hot*ink*1.75+c*.09*step(.5,ink+step(.12,m))+texture(b1,q).rgb*.30+texture(b2,q).rgb*.22;  // clásico: solo letras y su resplandor
+ vec2 v=q-.5;r*=1.-dot(v,v)*.75;
+ r=1.-exp(-r*1.35*fade);r+=(h1(px+fract(t))-.5)*.012;o=vec4(r,1.);}`;
+
+function prog(v,f){const p=gl.createProgram();for(const [k,s] of [[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const o=gl.createShader(k);gl.shaderSource(o,s);gl.compileShader(o);
+  if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error('shader error',gl.getShaderInfoLog(o),s.slice(80,220));gl.attachShader(p,o)}
+  gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))console.error('link error',gl.getProgramInfoLog(p));const c={};return{p,u:n=>n in c?c[n]:(c[n]=gl.getUniformLocation(p,n))}}
+
+const P={};for(const [k,v,f] of [['void',QV,F_VOID],['g',V_G,F_G],['sh',V_SH,F_SH],['in',QV,F_IN],['ag',QV,F_AG],['bl',QV,F_BL],['pick',QV,F_PICK],['out',QV,F_OUT]])P[k]=prog(v,f);
+function tex(w,h,int,fmt,type,filt,data){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,int,w,h,0,fmt,type,data||null);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,filt);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,filt);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return t}
+function rt(w,h,kind,data){w=Math.max(2,Math.round(w));h=Math.max(2,Math.round(h));
+  const t=kind==='b'?tex(w,h,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,gl.NEAREST):kind==='f'&&F32?tex(w,h,gl.RGBA32F,gl.RGBA,gl.FLOAT,gl.NEAREST,data):tex(w,h,gl.RGBA16F,gl.RGBA,kind==='f'?gl.FLOAT:gl.HALF_FLOAT,kind==='f'?gl.NEAREST:gl.LINEAR,data);
+  const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);gl.clearColor(0,0,0,0);if(!data)gl.clear(gl.COLOR_BUFFER_BIT);return{t,f,w,h}}
+const kill=r=>{if(r){gl.deleteTexture(r.t);gl.deleteFramebuffer(r.f)}};
+
+let W=0,Hh=0,asp=1,cw=5,ch=9,G=null,scale=1,atl=null,vecT=null;
+let sty='seda',nsty=null,now_='caida',next=null,fade=0;
+const small=()=>Math.min(innerWidth,innerHeight)<560;
+function atlas(){
+  const c=document.createElement('canvas');c.width=cw*NG;c.height=ch;const x=c.getContext('2d',{willReadFrequently:true});x.fillStyle='#000';x.fillRect(0,0,c.width,ch);x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';
+  x.font=`700 ${Math.round(ch*1.02)}px Consolas,"Cascadia Mono",Menlo,"DejaVu Sans Mono",monospace`;
+  GLY.forEach((g,i)=>{x.save();x.beginPath();x.rect(i*cw,0,cw,ch);x.clip();x.fillText(g,(i+.5)*cw,ch*.52);x.restore()});
+  const d=x.getImageData(0,0,c.width,ch).data,v=new Float32Array(NG*8);let mx=0;
+  for(let g=0;g<NG;g++){const n=new Float32Array(8);for(let y=0;y<ch;y++)for(let i=0;i<cw;i++){const k=(3-Math.min(3,Math.floor((y+.5)/ch*4)))*2+(i+.5<cw/2?0:1);v[g*8+k]+=d[(y*c.width+g*cw+i)*4]/255;n[k]++}
+    for(let k=0;k<8;k++){v[g*8+k]/=n[k]||1;mx=Math.max(mx,v[g*8+k])}}
+  const b=new Uint8Array(NG*8);for(let g=0;g<NG;g++)for(let k=0;k<8;k++)b[(k<4?0:NG*4)+g*4+k%4]=Math.min(255,v[g*8+k]/(mx*.86)*255);
+  if(atl){gl.deleteTexture(atl);gl.deleteTexture(vecT)}
+  atl=tex(c.width,ch,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,gl.NEAREST);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);
+  vecT=tex(NG,2,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,gl.NEAREST,b);
+}
+
+function resize(){const dpr=Math.min(2,devicePixelRatio||1);W=Math.max(200,Math.round(innerWidth*dpr));Hh=Math.max(200,Math.round(innerHeight*dpr));cv.width=W;cv.height=Hh;asp=W/Hh;
+  ch=Math.max(7,Math.round((sty==='clasico'?(small()?10.5:15):(small()?8.5:11))*(now_==='caida'?.80:1)*dpr));cw=Math.max(4,Math.round(ch*.54));view();atlas()}
+function view(){if(G){[G.s,G.b1a,G.b1b,G.b2a,G.b2b,G.pick].forEach(kill);gl.deleteRenderbuffer(G.d)}
+  const k=Math.min(1,1360/Math.max(W,Hh))*scale,w=Math.round(W*k),h=Math.round(Hh*k);G={s:rt(w,h,'h'),b1a:rt(w/4,h/4,'h'),b1b:rt(w/4,h/4,'h'),b2a:rt(w/14,h/14,'h'),b2b:rt(w/14,h/14,'h'),pick:rt(Math.ceil(W/cw),Math.ceil(Hh/ch),'b')};
+  G.d=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,G.d);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,G.s.w,G.s.h);gl.bindFramebuffer(gl.FRAMEBUFFER,G.s.f);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,G.d)}
+const empty=gl.createVertexArray();
+function pass(p,dst,tx,un){
+  gl.useProgram(p.p);gl.bindFramebuffer(gl.FRAMEBUFFER,dst?dst.f:null);gl.viewport(0,0,dst?dst.w:W,dst?dst.h:Hh);let i=0;
+  for(const k in tx){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,tx[k]);gl.uniform1i(p.u(k),i++)}
+  for(const k in un){const v=un[k];Array.isArray(v)?(v.length===2?gl.uniform2f(p.u(k),...v):v.length===3?gl.uniform3f(p.u(k),...v):gl.uniform4f(p.u(k),...v)):gl.uniform1f(p.u(k),v)}
+}
+const draw=()=>{gl.bindVertexArray(empty);gl.drawArrays(gl.TRIANGLES,0,3)};
+const full=(...a)=>{pass(...a);draw()};
+
+
+
+/* ---------- Matrices 3×3 por filas ---------- */
+const mul=(a,b)=>{const r=[];for(let i=0;i<3;i++)for(let j=0;j<3;j++)r.push(a[i*3]*b[j]+a[i*3+1]*b[3+j]+a[i*3+2]*b[6+j]);return r};
+const rot=(x,y,z,a)=>{const l=Math.hypot(x,y,z)||1;x/=l;y/=l;z/=l;const c=Math.cos(a),s=Math.sin(a),k=1-c;return[c+x*x*k,x*y*k-z*s,x*z*k+y*s,y*x*k+z*s,c+y*y*k,y*z*k-x*s,z*x*k-y*s,z*y*k+x*s,c+z*z*k]};
+const col=(m,j)=>[m[j],m[3+j],m[6+j]];
+const FLIP=[1,0,0,0,-1,0,0,0,-1];
+// gira m para que su eje Y (la cara cortada) se acerque a la dirección pedida
+function face(m,to,k){const y=col(m,1),l=Math.hypot(...to),t=to.map(v=>v/l);const ax=[y[1]*t[2]-y[2]*t[1],y[2]*t[0]-y[0]*t[2],y[0]*t[1]-y[1]*t[0]],c=clamp(y[0]*t[0]+y[1]*t[1]+y[2]*t[2],-1,1),a=Math.acos(c);
+  if(a<1e-3)return m;const s=Math.hypot(...ax);return s<1e-3?mul(rot(1,0,0,a*k),m):mul(rot(...ax,a*k),m)}
+
+const CD=6,HV=1.7,TINT=[[.72,.42,1],[.25,.65,1],[.30,.95,.70],[1,.55,.20],[1,.45,.65],[.80,.78,1]];
+const N=9,geo=[];let bt=1,tint=[.6,.45,1];
+function born(g,y){const X=HV*asp;g.z=g.z??0;const big=Math.random();g.s=mix(.50,1.12,big*big)*(asp<1?.72:1);g.z=rnd(-2.6,1.1);const w=(CD-g.z)/CD;
+  let bx=0,bd=-1;for(let k=0;k<9;k++){const x=rnd(-.88,.88)*X*w;let d=9;for(const o of geo)if(o!==g&&o.y>HV*.2)d=Math.min(d,Math.abs(o.x-x)-o.s*.6);if(d>bd){bd=d;bx=x}}
+  g.x=bx;g.y=y??(HV+g.s*1.6)*w+rnd(.1,1.2);g.vy=rnd(.20,.36);g.m=Math.random()*6|0;g.seed=rnd(0,40);g.op=0;g.ov=0;g.at=rnd(-.15,.95)*HV;g.burst=99;
+  g.R=rot(rnd(-1,1),rnd(-1,1),rnd(-1,1),rnd(0,6));g.ax=[rnd(-1,1),rnd(-.4,.4),rnd(-.6,.6)];g.w=rnd(.35,.8)*sgn();g.spin=0;g.sw=rnd(.35,.7)*sgn();
+  g.ta=[rnd(-.40,.0),rnd(.10,.45),rnd(.75,1)];g.tb=[rnd(.0,.40),rnd(-.10,.40),rnd(.75,1)];g.A=null;return g}
+function initFall(){geo.length=0;for(let i=0;i<N;i++){const g={};geo.push(g);born(g,mix(-HV*.95,HV*2.1,(i+.5)/N)+rnd(-.1,.1));if(g.y<g.at)for(let k=0;k<200;k++)stepGeo(g,.02,true);g.burst=99}}
+function stepGeo(g,h,still){
+  if(!still)g.y-=g.vy*h*(1-.45*g.op);
+  if(!g.A){g.R=mul(rot(...g.ax,g.w*h),g.R);if(g.y<g.at){g.A=g.R;g.B=mul(g.R,FLIP);g.n=col(g.R,1);g.t=0;g.burst=0;g.R0=g.R}}
+  else{g.t+=h;g.burst+=h;const f=8,z=.42;g.ov+=((1-g.op)*f-g.ov*2*z*Math.sqrt(f))*h;g.op+=g.ov*h;
+    const e=1-Math.exp(-h*1.6*sm(g.t/1.2));g.A=mul(face(g.A,g.ta,e),rot(0,1,0,g.sw*h*sm(g.t)));g.B=mul(face(g.B,g.tb,e),rot(0,1,0,-g.sw*.8*h*sm(g.t)))}
+}
+const ui={};
+function drawGeo(g){const p=P.g,sep=g.A?g.op*g.s*1.0:0,sd=g.A?sm(g.t/1.5):0;
+  const n=g.n||[0,1,0],e=[mix(n[0],g.n&&n[0]<0?-1:1,sd),mix(n[1],.12,sd),mix(n[2],.1,sd)];
+  const glow=g.A?clamp(g.op,0,1.2)*(1+1.8*Math.exp(-g.t*1.6)):0;
+  for(let k=0;k<2;k++){const s=k?1:-1,M=g.A?(k?g.B:g.A):(k?mul(g.R,FLIP):g.R);
+    gl.uniform3f(p.u('C'),g.x+e[0]*sep*s,g.y+e[1]*sep*s,g.z+e[2]*sep*s);gl.uniformMatrix3fv(p.u('M'),true,M);
+    gl.uniform3f(p.u('FL'),1,k?-1:1,k?-1:1);gl.uniform1f(p.u('S'),g.s);gl.uniform1f(p.u('seed'),g.seed);gl.uniform1f(p.u('open'),glow);gl.uniform1i(p.u('min_'),g.m);
+    gl.uniform1f(p.u('dim'),mix(.45,1,clamp((g.z+3)/3.2,0,1)));gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}}
+let T=rnd(0,300);
+function caida(dt){
+  // el tiempo se estira cuando una geoda grande se abre cerca
+  let hero=0;for(const g of geo)if(g.A&&g.s>.62&&g.z>-1.6&&Math.abs(g.y)<HV)hero=Math.max(hero,Math.exp(-g.burst*.9)*(g.burst<.12?g.burst/.12:1));
+  bt+=((1-.72*hero)-bt)*Math.min(1,dt*6);const h=dt*bt;
+  for(const g of geo){stepGeo(g,h);if(g.y<-(HV+g.s*1.8)*((CD-g.z)/CD))born(g)}
+  let best=null;for(const g of geo)if(g.A&&(!best||g.burst<best.burst))best=g;if(best){const c=TINT[best.m];for(let i=0;i<3;i++)tint[i]+=(c[i]-tint[i])*Math.min(1,dt*.9)}
+  full(P.void,G.s,{},{t:T,asp,tint});
+  gl.enable(gl.DEPTH_TEST);gl.clear(gl.DEPTH_BUFFER_BIT);pass(P.g,G.s,{},{CD,hv:HV,asp,t:T});gl.bindVertexArray(empty);
+  [...geo].sort((a,b)=>b.z-a.z).forEach(drawGeo);gl.disable(gl.DEPTH_TEST);
+  pass(P.sh,G.s,{},{t:T,CD,hv:HV,asp,px:G.s.h/560});const B=new Float32Array(40),K=new Float32Array(30);geo.forEach((g,i)=>{B.set([g.x,g.y,g.z,g.burst],i*4);K.set(TINT[g.m],i*3)});
+  gl.uniform4fv(P.sh.u('B'),B);gl.uniform3fv(P.sh.u('K'),K);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.bindVertexArray(empty);gl.drawArrays(gl.POINTS,0,600);gl.disable(gl.BLEND);
+}
+const path=z=>[Math.sin(z*.21)*.85+Math.sin(z*.093+2)*.9,Math.cos(z*.17)*.55+Math.sin(z*.071)*.6];
+let Z=rnd(0,130),pul=Z,puw=0;
+function interior(dt){const v=.62+.34*Math.sin(T*.23)+.16*Math.sin(T*.61);Z+=v*dt;puw-=dt;pul+=dt*5.2;if(puw<0){pul=Z-1;puw=rnd(4,8)}
+  const oz=Z+3.1+1.1*Math.sin(T*.37)+.5*Math.sin(T*.83),c=path(oz),orb=[c[0]+.62*Math.sin(T*.71),c[1]+.50*Math.cos(T*.57)+.1*Math.sin(T*1.9),oz];
+  full(P.in,G.s,{},{t:T,asp:Math.max(asp,.01),z0:Z,roll:.35*Math.sin(T*.11)+.2*Math.sin(T*.067),orb,pul})}
+let zoom=rnd(1,400);
+function agata(dt){zoom+=dt*(.085+.045*Math.sin(T*.21)+.02*Math.sin(T*.53));full(P.ag,G.s,{},{t:T,asp,zoom,lp:[Math.sin(T*.31)*asp*.8,.35+.6*Math.cos(T*.23)]})}
+const SCN={caida,interior,agata};
+
+function finish(){
+  full(P.bl,G.b1a,{src:G.s.t},{d:[1/G.b1a.w,0],cut:.30});full(P.bl,G.b1b,{src:G.b1a.t},{d:[0,1/G.b1a.h],cut:0});
+  full(P.bl,G.b2a,{src:G.b1b.t},{d:[1/G.b2a.w,0],cut:0});full(P.bl,G.b2b,{src:G.b2a.t},{d:[0,1/G.b2a.h],cut:0});
+  const grid=[W/cw,Hh/ch];full(P.pick,G.pick,{scn:G.s.t,vec_:vecT},{grid,sty:sty==='clasico'?1:0});
+  full(P.out,null,{scn:G.s.t,pick:G.pick.t,atlas:atl,b1:G.b1b.t,b2:G.b2b.t},{res:[W,Hh],cell:[cw,ch],grid,t:T,fade:sm(fade),sty:sty==='clasico'?1:0})}
+const btn=[...document.querySelectorAll('[data-k]')],sb=[...document.querySelectorAll('[data-s]')];
+function style(v,first){if(v!=='clasico')v='seda';sb.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.s===v)));if(first)sty=v;else{nsty=v;if(!host.wall)try{localStorage.setItem('geodas.estilo',v)}catch(e){}}}
+sb.forEach(b=>b.onclick=()=>style(b.dataset.s));{let v=null;if(!host.wall)try{v=localStorage.getItem('geodas.estilo')}catch(e){}style(v,true)}
+function mark(k){btn.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.k===k)))}
+function go(k,first){if(!SCN[k])return;mark(k);if(first){now_=k;resize();return}if(k!==now_)next=k;if(!host.wall)try{history.replaceState(null,'','#'+k)}catch(e){}}
+btn.forEach(b=>b.onclick=()=>go(b.dataset.k));
+addEventListener('hashchange',()=>go(location.hash.slice(1)));
+let idle=0;const wake=()=>{$('bar').classList.remove('off');clearTimeout(idle);idle=setTimeout(()=>$('bar').classList.add('off'),4500)};
+for(const e of ['pointermove','pointerdown','keydown'])addEventListener(e,wake);wake();
+resize();initFall();go(location.hash.slice(1)||'caida',true);
+let rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(resize,150)});
+cv.addEventListener('webglcontextlost',e=>{e.preventDefault();setTimeout(()=>location.reload(),800)});
+const slow=matchMedia('(prefers-reduced-motion: reduce)').matches?.35:1;let last=performance.now(),avg=16,seen=0;
+let tour=false,turnT=0;const WORKS=['caida','interior','agata'];
+host.ready((k,v)=>{if(k==='obra'){tour=+v===3;turnT=0;if(!tour&&WORKS[+v])go(WORKS[+v])}if(k==='estilo')style(+v?'clasico':'seda')});
+function frame(n){requestAnimationFrame(frame);if(host.skip(n-last)){if(!host.on)last=n;return}const raw=n-last;last=n;if(document.hidden)return;const dt=clamp(raw/1000,.001,.04)*slow,fd=Math.min(.12,raw/1000);T+=dt;
+  if(tour&&(turnT+=fd)>600){turnT=0;go(WORKS[(WORKS.indexOf(now_)+1)%3])}
+  if(next||nsty){fade-=fd*2.6;if(fade<=0){fade=0;if(next)now_=next;if(nsty)sty=nsty;next=nsty=null;resize();seen=0;avg=16}}else fade=Math.min(1,fade+fd*1.4);
+  SCN[now_](dt);finish();
+  if(raw<250){avg=mix(avg,raw,.04);if(++seen>70&&avg>Math.max(22,1400/host.cap)&&scale>.42){scale*=.82;view();seen=0;avg=16}}}
+requestAnimationFrame(frame);
+})();
+</script>
+
+</html>

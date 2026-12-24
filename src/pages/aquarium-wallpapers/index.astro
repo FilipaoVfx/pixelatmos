@@ -1,0 +1,94 @@
+---
+export const prerender = true;
+import AppLayout from '../../layouts/AppLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import FaqSection from '../../components/FaqSection.astro';
+import LiveCard from '../../components/LiveCard.astro';
+import { artPath, LIVE_ITEMS, PIECES } from '../../data/live-art';
+
+const SITE = 'https://pixelatmos.com';
+const inGroup = (group: string) => LIVE_ITEMS.filter((i) => PIECES.some((p) => p.slug === i.slug && p.group === group));
+const tanks = inGroup('aquascape');
+const duet = inGroup('duet');
+const bettas = LIVE_ITEMS.filter((i) => !PIECES.some((p) => p.slug === i.slug));
+const all = [...tanks, ...duet, ...bettas];
+const title = 'Aquarium Live Wallpapers — Planted Tanks & Bettas | Pixelatmos';
+const description = 'Animated aquarium wallpapers: planted tanks at night with a betta swimming around an underwater tree. For desktop, phone, TV and projector. Free, no install.';
+
+const faqs = [
+  { q: 'How can I turn my TV or wall into an aquarium?', a: 'Open Projector Stage at pixelatmos.com/projector-visuals on the TV, projector or a connected computer, choose Moonlit Blossom, Emerald Garden or Ember Grove, and start it. On a wall you can drag the corners until the tank fits the space.' },
+  { q: 'What is aquascaping?', a: 'Aquascaping is the craft of arranging plants, wood, stones and sand in an aquarium so they form a landscape. Well-known approaches include the Nature Aquarium style, the stone-based iwagumi and the densely planted Dutch style.' },
+  { q: 'Can you grow a bonsai under water?', a: 'Not a real one, because bonsai trees are land plants. Aquarists get the look by tying aquatic moss or small-leaved plants to the branches of driftwood. The pink and amber leaves in these pieces are imagined.' },
+  { q: 'Is an aquarium live wallpaper a video?', a: 'Not here. The fish, plants and light are calculated in real time in your browser, so the scene does not repeat like a video loop. You can also record a clip or save a still picture.' },
+  { q: 'Which aquarium wallpaper is best for a phone?', a: 'Moonlit Blossom and Ember Grove, because the tree and the falling leaves fill a tall screen. Choose Phone before you save the picture or record the clip.' },
+];
+
+const schema = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: 'Aquarium live wallpapers',
+  description,
+  url: `${SITE}/aquarium-wallpapers/`,
+  isPartOf: { '@type': 'CollectionPage', url: `${SITE}/live-wallpapers/`, name: 'ASCII art live wallpapers' },
+  about: { '@id': `${SITE}/auroglyph/#term` },
+  mainEntity: {
+    '@type': 'ItemList',
+    numberOfItems: all.length,
+    itemListElement: all.map((i, n) => ({ '@type': 'ListItem', position: n + 1, name: i.name, url: `${SITE}${i.page}`, image: `${SITE}${i.poster}` })),
+  },
+};
+---
+
+<AppLayout title={title} description={description} image={artPath('moonlit-blossom', 'jpg')}>
+  <script type="application/ld+json" set:html={JSON.stringify(schema)} />
+  <div class="mx-auto max-w-6xl">
+    <Breadcrumbs items={[{ name: 'Live wallpapers', href: '/live-wallpapers/' }, { name: 'Aquariums' }]} />
+    <header class="mb-10 mt-2 max-w-3xl">
+      <h1 class="font-brutal text-3xl font-black uppercase leading-none tracking-tight text-white md:text-5xl">Aquarium live wallpapers</h1>
+      <p class="mt-4 text-[15px] leading-relaxed text-gray-300">
+        These are planted tanks you can leave on all night: an underwater tree, grass that bends with the current,
+        moonlight on the sand and one betta that swims in front of the wood and behind it. Everything is drawn live in
+        text characters.
+      </p>
+    </header>
+
+    <section>
+      <h2 class="font-brutal text-xl font-black uppercase tracking-tight text-white">Planted tanks</h2>
+      <p class="mb-5 mt-1 text-[14px] text-gray-400">Three aquascapes, three bettas.</p>
+      <div class="grid gap-5 lg:grid-cols-3">
+        {tanks.map((i, n) => <LiveCard href={i.page} name={i.name} summary={i.summary} poster={i.poster} preview={i.preview} eager={n < 2} />)}
+      </div>
+    </section>
+
+    <a href="/projector-visuals/" class="mt-6 flex flex-wrap items-center justify-between gap-4 border-2 border-black bg-brutal-dark-bg p-5 shadow-brutal-sm transition-transform hover:-translate-y-1">
+      <span>
+        <span class="block font-brutal text-lg font-black uppercase tracking-tight text-white">Put an aquarium on your wall</span>
+        <span class="mt-1 block text-[14px] text-gray-300">Projector Stage fits any of these tanks to a wall, a door or a frame.</span>
+      </span>
+      <span class="border-2 border-black bg-brutal-neon-cyan px-4 py-2.5 font-brutal text-xs font-black uppercase tracking-wide text-black">Open Projector Stage</span>
+    </a>
+
+    <section class="mt-14">
+      <div class="mb-5 flex items-end justify-between gap-4">
+        <h2 class="font-brutal text-xl font-black uppercase tracking-tight text-white">Bettas on their own</h2>
+        <a href="/betta-wallpapers/" class="shrink-0 font-brutal text-[11px] font-black uppercase tracking-wide text-brutal-neon-cyan hover:underline">About the bettas →</a>
+      </div>
+      <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {[...duet, ...bettas.slice(0, 5)].map((i) => <LiveCard href={i.page} name={i.name} summary={i.summary} poster={i.poster} preview={i.preview} />)}
+      </div>
+    </section>
+
+    <section class="mt-14 max-w-3xl">
+      <h2 class="mb-4 font-brutal text-xl font-black uppercase tracking-tight text-white">How a planted tank is composed</h2>
+      <p class="mb-4 text-[15px] leading-relaxed text-gray-300">These scenes follow a few habits that aquascapers use in real tanks.</p>
+      <dl class="grid gap-4 text-[15px] leading-relaxed text-gray-300">
+        <div><dt class="font-semibold text-white">The wood stands off center</dt><dd>The trunk sits about a third of the way across. That leaves open water for the fish and gives the eye somewhere to travel.</dd></div>
+        <div><dt class="font-semibold text-white">Low in front, tall behind</dt><dd>Short grass near the glass and taller plants at the back make a small tank look deep.</dd></div>
+        <div><dt class="font-semibold text-white">Open sand as a path</dt><dd>A clear strip between the stones leads toward the back and keeps the layout from feeling crowded.</dd></div>
+        <div><dt class="font-semibold text-white">One color for the fish</dt><dd>Each betta has a color that appears nowhere else in its tank, so it stays the center of attention.</dd></div>
+      </dl>
+    </section>
+
+    <FaqSection items={faqs} />
+  </div>
+</AppLayout>

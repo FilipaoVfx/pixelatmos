@@ -13,8 +13,13 @@ otherwise — files are processed in the browser and not uploaded.
 - [SVG Tools](https://pixelatmos.com/svg-tools/): Optimize vector files or convert them to 3D.
 - [3D Tools](https://pixelatmos.com/3d-tools/): Browser generators that output standard GLB models.
 
+## Concept
+
+- [ASCII art and auroglyphs](https://pixelatmos.com/ascii-art/): An auroglyph is a moving picture made of text characters in which color, light and motion carry the image. The word joins aurora and glyph and was coined by Pixelatmos. Spanish: https://pixelatmos.com/es/arte-ascii/
+
 ## Tools
 
+- [Projector Stage](https://pixelatmos.com/projector-visuals/): Free browser tool that turns a projector into an ASCII art stage. Plays moving visuals full screen, fits them to a wall by dragging four corners, adjusts brightness, mirrors for rear projection, and changes piece every 5 to 60 minutes. No install. Spanish: https://pixelatmos.com/es/visuales-para-proyector/
 - [Auroglyph](https://pixelatmos.com/auroglyph/): Turns a name, camera feed, photo or video into a colored, lit ASCII effect; records an 8 second vertical clip (MP4 or WebM) or saves a PNG. Runs entirely in the browser.
 - [SVG to 3D Converter](https://pixelatmos.com/3d-lab/svg-to-3d/): Extrudes each shape in an SVG into its own 3D layer with its own depth and material; exports GLB or PNG. Runs entirely in the browser.
 - [3D Lab](https://pixelatmos.com/3d-lab/): The full lab — SVG and text modes, per-layer sculpting of depth, material, colour and visibility.
@@ -33,6 +38,10 @@ otherwise — files are processed in the browser and not uploaded.
 
 ## Wallpapers
 
+- [ASCII Art Live Wallpapers](https://pixelatmos.com/live-wallpapers/): Forty-one animated wallpapers made of characters, including Romeo & Juliet (two bettas dancing under moonlight). For Windows through Lively Wallpaper, TVs and projectors.
+- [Aquarium Live Wallpapers](https://pixelatmos.com/aquarium-wallpapers/): Planted tanks at night, each with a betta that swims in front of and behind an underwater tree: Moonlit Blossom (pearl betta, pink leaves), Emerald Garden (crimson betta, moss) and Ember Grove (electric-blue betta, amber leaves). Includes how a planted tank is composed.
+- [Crystal and Gemstone Live Wallpapers](https://pixelatmos.com/mineral-wallpapers/): Six mineral atmospheres (Opal Storm, Labrador Aurora, Malachite Tide, Lapis Night, Amethyst Cavern, Bismuth City), sixteen single stones and three geodes, with a table explaining the optical effect of each stone: asterism in star sapphire, play of color in opal, color change in alexandrite, labradorescence, chatoyancy in tiger's eye, thin-film interference on bismuth and more.
+- [Betta Fish Live Wallpapers](https://pixelatmos.com/betta-wallpapers/): Twelve animated betta fish wallpapers drawn live in characters. Six calm veiltails on light backgrounds: Amethyst Veil (purple), Black Orchid (matte black), Magenta Silk, Crimson Passion (red), Plum Ember (black, magenta, red) and Velvet Duet (two fish). Six in dark tanks that react to the pointer: golden halfmoon, koi plakat, violet crowntail, dalmatian plakat, turquoise veiltail and red halfmoon with mirror. They can be drawn with a visitor's name, and can be used as a live Windows background through Lively Wallpaper, saved as a 3840×2160 or phone picture, or recorded as a seamless loop. Free for personal use.
 - [Wallpapers](https://pixelatmos.com/wallpapers/): Original tech, cyberpunk, dark and abstract wallpapers in WebP, free to download.
 
 ## About
@@ -44,7 +53,7 @@ otherwise — files are processed in the browser and not uploaded.
 ## Key facts
 
 - Everything on the site is free; no account is required for any tool.
-- Auroglyph, the 3D Lab, 3D Text Generator, SVG Optimizer and ASCII Lab run fully client-side. Files never leave the user's device.
+- Auroglyph, Projector Stage, the 3D Lab, 3D Text Generator, SVG Optimizer and ASCII Lab run fully client-side. Files never leave the user's device.
 - Visual Protocol is the sole exception: it sends the uploaded image to an AI model for analysis.
 - 3D exports are GLB (binary glTF), with each SVG layer preserved as a named node.
 - Created by FilipaoVfx (https://github.com/FilipaoVfx).
