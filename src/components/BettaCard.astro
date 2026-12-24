@@ -1,71 +1,12 @@
 ---
-/**
- * Card for one live betta. The poster is always there; the short loop is only
- * fetched once the card is on screen, and never for visitors who asked for
- * less motion or less data.
- */
+import LiveCard from './LiveCard.astro';
 import { bettaPath, posterPath, previewPath, type Betta } from '../data/bettas';
 
 interface Props {
   betta: Betta;
-  /** Heading level that fits the surrounding page. */
-  heading?: 'h2' | 'h3';
   eager?: boolean;
 }
-const { betta, heading: Heading = 'h3', eager = false } = Astro.props;
+const { betta, eager = false } = Astro.props;
 ---
 
-<a
-  href={bettaPath(betta.slug)}
-  class="group block border-2 border-black bg-brutal-dark-bg shadow-brutal-sm transition-transform hover:-translate-y-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
->
-  <div class="relative aspect-video overflow-hidden bg-black">
-    <img
-      src={posterPath(betta.slug)}
-      alt={`${betta.name}: ${betta.summary}`}
-      width="1280"
-      height="720"
-      loading={eager ? 'eager' : 'lazy'}
-      decoding="async"
-      class="h-full w-full object-cover"
-    />
-    <video
-      class="betta-preview absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-500"
-      data-src={previewPath(betta.slug)}
-      muted
-      loop
-      playsinline
-      preload="none"
-      aria-hidden="true"
-      tabindex="-1"></video>
-  </div>
-  <div class="p-4">
-    <Heading class="font-brutal text-sm font-black uppercase tracking-wide text-white">{betta.name}</Heading>
-    <p class="mt-1 text-[13px] leading-relaxed text-gray-400">{betta.summary}</p>
-  </div>
-</a>
-
-<script>
-  const saver = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
-  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (!saver && !calm) {
-    const watcher = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          const video = entry.target as HTMLVideoElement;
-          if (!entry.isIntersecting) {
-            video.pause();
-            continue;
-          }
-          if (!video.src) {
-            video.addEventListener('playing', () => video.classList.remove('opacity-0'), { once: true });
-            video.src = video.dataset.src!;
-          }
-          video.play().catch(() => {}); // the poster stays if playback is refused
-        }
-      },
-      { threshold: 0.4 },
-    );
-    document.querySelectorAll('.betta-preview').forEach((v) => watcher.observe(v));
-  }
-</script>
+<LiveCard href={bettaPath(betta.slug)} name={betta.name} summary={betta.summary} poster={posterPath(betta.slug)} preview={previewPath(betta.slug)} eager={eager} />

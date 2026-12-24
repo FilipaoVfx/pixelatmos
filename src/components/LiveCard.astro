@@ -1,0 +1,63 @@
+---
+/**
+ * Card for one live piece. The poster is always there; the short loop is only
+ * fetched once the card is on screen, and never for visitors who asked for
+ * less motion or less data.
+ */
+interface Props {
+  href: string;
+  name: string;
+  summary: string;
+  poster: string;
+  preview: string;
+  eager?: boolean;
+}
+const { href, name, summary, poster, preview, eager = false } = Astro.props;
+---
+
+<a
+  href={href}
+  class="group block border-2 border-black bg-brutal-dark-bg shadow-brutal-sm transition-transform hover:-translate-y-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+>
+  <div class="relative aspect-video overflow-hidden bg-black">
+    <img src={poster} alt={`${name}: ${summary}`} width="1280" height="720" loading={eager ? 'eager' : 'lazy'} decoding="async" class="h-full w-full object-cover" />
+    <video
+      class="live-preview absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-500"
+      data-src={preview}
+      muted
+      loop
+      playsinline
+      preload="none"
+      aria-hidden="true"
+      tabindex="-1"></video>
+  </div>
+  <div class="p-4">
+    <h3 class="font-brutal text-sm font-black uppercase tracking-wide text-white">{name}</h3>
+    <p class="mt-1 text-[13px] leading-relaxed text-gray-400">{summary}</p>
+  </div>
+</a>
+
+<script>
+  const saver = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!saver && !calm) {
+    const watcher = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const video = entry.target as HTMLVideoElement;
+          if (!entry.isIntersecting) {
+            video.pause();
+            continue;
+          }
+          if (!video.src) {
+            video.addEventListener('playing', () => video.classList.remove('opacity-0'), { once: true });
+            video.src = video.dataset.src!;
+          }
+          video.play().catch(() => {}); // the poster stays if playback is refused
+        }
+      },
+      { threshold: 0.4 },
+    );
+    document.querySelectorAll('.live-preview').forEach((v) => watcher.observe(v));
+  }
+</script>

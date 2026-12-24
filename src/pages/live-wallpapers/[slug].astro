@@ -1,0 +1,91 @@
+---
+export const prerender = true;
+import AppLayout from '../../layouts/AppLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import LiveCard from '../../components/LiveCard.astro';
+import { PieceViewer } from '../../features/live-art/PieceViewer';
+import { artPath, LIVE_ITEMS, PIECES, piecePath, type LivePiece } from '../../data/live-art';
+
+export function getStaticPaths() {
+  return PIECES.map((piece) => ({ params: { slug: piece.slug }, props: { piece } }));
+}
+const { piece } = Astro.props as { piece: LivePiece };
+const SITE = 'https://pixelatmos.com';
+const url = `${SITE}${piecePath(piece.slug)}`;
+const title = `${piece.name} — ASCII Art Live Wallpaper | Pixelatmos`;
+const description = `${piece.summary} An animated ASCII art wallpaper for desktop, TV and projector. Free.`;
+const others = LIVE_ITEMS.filter((i) => i.slug !== piece.slug && i.dark).slice(0, 3);
+
+const schema = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'VisualArtwork',
+      '@id': `${url}#artwork`,
+      name: piece.name,
+      description: piece.summary,
+      url,
+      image: `${SITE}${artPath(piece.slug, 'webp')}`,
+      artform: 'Auroglyph (animated ASCII art)',
+      artMedium: 'Characters drawn in real time in a web browser',
+      isAccessibleForFree: true,
+      license: `${SITE}/license`,
+      creator: { '@id': `${SITE}/#person` },
+      about: { '@id': `${SITE}/auroglyph/#term` },
+      isPartOf: { '@type': 'CollectionPage', url: `${SITE}/live-wallpapers/`, name: 'ASCII art live wallpapers' },
+    },
+    {
+      '@type': 'VideoObject',
+      name: `${piece.name}, animated ASCII art loop`,
+      description: piece.summary,
+      thumbnailUrl: [`${SITE}${artPath(piece.slug, 'webp')}`],
+      contentUrl: `${SITE}${artPath(piece.slug, 'mp4')}`,
+      uploadDate: '2026-12-24T00:00:00-05:00',
+      duration: 'PT12S',
+      isFamilyFriendly: true,
+    },
+  ],
+};
+---
+
+<AppLayout title={title} description={description} image={artPath(piece.slug, 'jpg')}>
+  <script type="application/ld+json" set:html={JSON.stringify(schema)} />
+  <div class="mx-auto max-w-5xl">
+    <Breadcrumbs items={[{ name: 'Live wallpapers', href: '/live-wallpapers/' }, { name: piece.name }]} />
+    <h1 class="mb-5 mt-2 font-brutal text-2xl font-black uppercase leading-none tracking-tight text-white md:text-4xl">
+      {piece.name} <span class="block pt-2 text-base text-gray-400 md:text-xl">ASCII art live wallpaper</span>
+    </h1>
+
+    <PieceViewer slug={piece.slug} client:only="react">
+      <img slot="fallback" src={artPath(piece.slug, 'webp')} alt={`${piece.name}: ${piece.summary}`} width="1280" height="720" fetchpriority="high" class="aspect-[4/5] w-full border-2 border-black object-cover shadow-brutal md:aspect-video" />
+    </PieceViewer>
+
+    <div class="mt-10 grid gap-10 lg:grid-cols-[3fr_2fr]">
+      <section>
+        <h2 class="mb-4 font-brutal text-xl font-black uppercase tracking-tight text-white">About this piece</h2>
+        {piece.about.map((text) => <p class="mb-4 text-[15px] leading-relaxed text-gray-300">{text}</p>)}
+        <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 border-t border-white/15 pt-4 text-[14px]">
+          {piece.facts.map((f) => (<><dt class="font-semibold text-white">{f.label}</dt><dd class="text-gray-300">{f.value}</dd></>))}
+        </dl>
+        <p class="mt-5 text-[15px] leading-relaxed text-gray-300">
+          Everything you see is made of characters. We call this kind of moving, lit ASCII art an <a class="text-brutal-neon-cyan underline" href="/ascii-art/">auroglyph</a>.
+        </p>
+      </section>
+      <section>
+        <h2 class="mb-4 font-brutal text-xl font-black uppercase tracking-tight text-white">Where to use it</h2>
+        <dl class="grid gap-3 text-[14px] leading-relaxed text-gray-300">
+          <div><dt class="font-semibold text-white">Projector</dt><dd>Open <a class="text-brutal-neon-cyan underline" href="/projector-visuals/">Projector Stage</a>, choose {piece.name}, and fit it to your wall.</dd></div>
+          <div><dt class="font-semibold text-white">Windows, live</dt><dd>Copy the live link and add it in <a class="text-brutal-neon-cyan underline" href="https://apps.microsoft.com/detail/9mz65sw8n7hj" rel="noopener">Lively Wallpaper</a>, a free app. It runs at 30 frames per second there to save power.</dd></div>
+          <div><dt class="font-semibold text-white">Any screen</dt><dd>Save a still picture, or record a 20 second clip in wide or vertical format.</dd></div>
+        </dl>
+      </section>
+    </div>
+
+    <section class="mt-14">
+      <h2 class="mb-5 font-brutal text-xl font-black uppercase tracking-tight text-white">More to watch</h2>
+      <div class="grid gap-5 sm:grid-cols-3">
+        {others.map((i) => <LiveCard href={i.page} name={i.name} summary={i.summary} poster={i.poster} preview={i.preview} />)}
+      </div>
+    </section>
+  </div>
+</AppLayout>

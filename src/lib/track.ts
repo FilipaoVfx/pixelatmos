@@ -18,7 +18,13 @@ export type TrackEvent =
   | 'betta_fullscreen'
   | 'betta_copy_link'
   | 'betta_still'
-  | 'betta_loop';
+  | 'betta_loop'
+  | 'live_fullscreen'
+  | 'live_copy_link'
+  | 'live_still'
+  | 'live_clip'
+  | 'projector_start'
+  | 'projector_fit';
 
 type Clarity = (method: 'event', name: string) => void;
 

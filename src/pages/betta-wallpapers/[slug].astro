@@ -31,8 +31,8 @@ const schema = {
       description: betta.summary,
       url,
       image: `${SITE}${posterPath(betta.slug)}`,
-      artform: 'Generative ASCII animation',
-      about: `Betta splendens, ${betta.variety.toLowerCase()}`,
+      artform: 'Auroglyph (animated ASCII art)',
+      about: [`Betta splendens, ${betta.variety.toLowerCase()}`, { '@id': `${SITE}/auroglyph/#term` }],
       isAccessibleForFree: true,
       license: `${SITE}/license`,
       creator: { '@id': `${SITE}/#person` },
@@ -92,7 +92,7 @@ const schema = {
           <div><dt class="font-semibold text-white">Windows, live</dt><dd>Copy the live link and add it in <a class="text-brutal-neon-cyan underline" href="https://apps.microsoft.com/detail/9mz65sw8n7hj" rel="noopener">Lively Wallpaper</a>, a free app.</dd></div>
           <div><dt class="font-semibold text-white">Any computer</dt><dd>Save the picture in 3840 × 2160 and set it as your background.</dd></div>
           <div><dt class="font-semibold text-white">Phone</dt><dd>Choose Phone, then save the picture, or record a vertical loop for apps that accept video.</dd></div>
-          <div><dt class="font-semibold text-white">TV or projector</dt><dd>Open this page there and choose Full screen.</dd></div>
+          <div><dt class="font-semibold text-white">TV or projector</dt><dd>Use <a class="text-brutal-neon-cyan underline" href="/projector-visuals/">Projector Stage</a> to fit it to your wall.</dd></div>
         </dl>
       </section>
     </div>

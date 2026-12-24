@@ -1,7 +1,7 @@
 export const prerender = true;
 
 import type { APIRoute } from 'astro';
-import { BETTAS, bettaPath, posterPath } from '../data/bettas';
+import { LIVE_ITEMS } from '../data/live-art';
 import { WallpaperService } from '../services/wallpaperService';
 
 const SITE = 'https://pixelatmos.com';
@@ -31,11 +31,11 @@ export const GET: APIRoute = async () => {
   </url>`;
   });
 
-  const bettas = BETTAS.map((b) => `  <url>
-    <loc>${SITE}${bettaPath(b.slug)}</loc>
+  const live = LIVE_ITEMS.map((b) => `  <url>
+    <loc>${SITE}${b.page}</loc>
     <image:image>
-      <image:loc>${SITE}${posterPath(b.slug)}</image:loc>
-      <image:title>${escapeXml(`${b.name} betta live wallpaper`)}</image:title>
+      <image:loc>${SITE}${b.poster}</image:loc>
+      <image:title>${escapeXml(`${b.name}, ASCII art live wallpaper`)}</image:title>
       <image:caption>${escapeXml(b.summary)}</image:caption>
     </image:image>
   </url>`);
@@ -43,7 +43,7 @@ export const GET: APIRoute = async () => {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
-${[...bettas, ...urls].join('\n')}
+${[...live, ...urls].join('\n')}
 </urlset>`;
 
   return new Response(xml, {

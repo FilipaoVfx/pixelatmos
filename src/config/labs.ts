@@ -30,6 +30,13 @@ export const LABS: Lab[] = [
     icon: 'aurora',
   },
   {
+    label: 'Projector Stage',
+    href: '/projector-visuals/',
+    description: 'Fit moving ASCII art to your wall',
+    accent: 'cyan',
+    icon: 'projector',
+  },
+  {
     label: 'ASCII Lab',
     href: '/ascii-lab/',
     description: 'Video → ASCII art converter',

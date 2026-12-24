@@ -11,7 +11,7 @@ const description =
 const canonicalUrl = 'https://pixelatmos.com/auroglyph/';
 
 const faqs = [
-  { q: 'What is an Auroglyph?', a: 'A vertical clip in which your name or your picture is rebuilt out of thousands of glowing characters. It starts as large letters that multiply until the image appears.' },
+  { q: 'What is an Auroglyph?', a: 'A moving picture made of text characters in which color, light and motion carry the image. This tool makes one from your name or your picture. It starts as large letters that multiply until the image appears.' },
   { q: 'Do my photos or camera feed get uploaded?', a: 'No. The effect is drawn on your own device and your pictures are never sent to a server. The camera turns on only when you tap Camera, and turns off when you switch to another source or leave the page.' },
   { q: 'What do I get?', a: 'An 8 second vertical video with no sound, and a PNG you can use as a wallpaper. The video is MP4 where the browser supports it, otherwise WebM. Most phones get 1080 × 1920; slower ones get 720 × 1280 to keep it smooth.' },
   { q: 'Which photos work best?', a: 'One clear subject against a plain background. Busy backgrounds stay visible behind the subject, and very dark photos lose detail.' },
@@ -31,6 +31,15 @@ const faqs = [
     operatingSystem: 'Web',
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
     creator: { '@type': 'Organization', name: 'Pixelatmos', url: 'https://pixelatmos.com' },
+  })} />
+
+  <script type="application/ld+json" set:html={JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'DefinedTerm',
+    '@id': 'https://pixelatmos.com/auroglyph/#term',
+    name: 'Auroglyph',
+    description: 'A moving picture made of text characters in which color, light and motion carry the image. Coined by Pixelatmos from aurora and glyph.',
+    url: 'https://pixelatmos.com/ascii-art/#auroglyph',
   })} />
 
   <Breadcrumbs items={[{ name: 'Labs' }, { name: 'Auroglyph' }]} />
@@ -61,8 +70,8 @@ const faqs = [
     <h2 class="mb-4 font-brutal text-xl font-black uppercase tracking-tight text-white">Related</h2>
     <div class="grid gap-3 sm:grid-cols-3">
       {[
-        { href: '/ascii-lab/', t: 'ASCII Lab', d: 'Classic green ASCII, exported as text.' },
-        { href: '/betta-wallpapers/', t: 'Live bettas', d: 'Animated betta fish wallpapers in characters.' },
+        { href: '/ascii-art/', t: 'ASCII art guide', d: 'What it is, its kinds, and where auroglyphs fit.' },
+        { href: '/live-wallpapers/', t: 'Live wallpapers', d: 'Auroglyphs for desktop, TV and projector.' },
         { href: '/blog/faithful-ascii-art-guide/', t: 'Faithful ASCII art', d: 'How characters turn into tone.' },
       ].map((l) => (
         <a href={l.href} class="group border-2 border-black bg-brutal-dark-bg p-4 shadow-brutal-sm transition-transform hover:-translate-y-0.5">

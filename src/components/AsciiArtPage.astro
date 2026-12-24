@@ -1,0 +1,196 @@
+---
+/** The ASCII art guide in one language: what it is, its kinds, and where auroglyphs fit. */
+import AppLayout from '../layouts/AppLayout.astro';
+import Breadcrumbs from './Breadcrumbs.astro';
+import FaqSection from './FaqSection.astro';
+import LiveCard from './LiveCard.astro';
+import { artPath, LIVE_ITEMS } from '../data/live-art';
+
+interface Props {
+  lang: 'en' | 'es';
+}
+const { lang } = Astro.props;
+const SITE = 'https://pixelatmos.com';
+const PATHS = { en: '/ascii-art/', es: '/es/arte-ascii/' };
+
+const COPY = {
+  en: {
+    title: 'ASCII Art: What It Is, and How to Make It Move | Pixelatmos',
+    description: 'ASCII art is a picture made of text characters. See living examples, learn the main kinds, and make your own from a name, photo or video for free.',
+    crumb: 'ASCII art',
+    h1: 'ASCII art, from terminal to living light',
+    intro: 'ASCII art is a picture made of text characters. Letters, numbers and symbols take the place of brush strokes: dense ones such as @ and # make dark or solid areas, and light ones such as . and : make open areas. The name comes from ASCII, the standard set of 128 characters published in 1963.',
+    liveTitle: 'ASCII art that moves',
+    liveIntro: 'Each of these is drawn in real time with characters. Open one to see it full size.',
+    kindsTitle: 'Kinds of ASCII art',
+    head: ['Kind', 'What it looks like', 'Where you meet it'],
+    kinds: [
+      ['Line art', 'A few characters used as strokes, such as /\\_/\\ for a cat\'s ears', 'Emails, code comments, chats'],
+      ['Tone art', 'A photo turned into characters by brightness, usually in one color', 'Image converters, posters'],
+      ['Block and ANSI art', 'Solid blocks and terminal colors', 'Bulletin boards, terminals'],
+      ['Auroglyph', 'Characters with color, light and motion, calculated many times per second', 'Live wallpapers, clips, projections'],
+    ],
+    termTitle: 'What is an auroglyph?',
+    term: 'An auroglyph is a moving picture made of text characters in which color, light and motion carry the image. The word joins aurora, the light in the sky, and glyph, a written sign. Pixelatmos coined it for this style and for the tool that makes it.',
+    termMore: 'Classic ASCII art asks which character has the right darkness. An auroglyph adds three questions: what color the light has there, how it changes in the next instant, and what should stay quiet so the subject stands out.',
+    makeTitle: 'Make your own',
+    make: [
+      ['/auroglyph/', 'From your name or face', 'Auroglyph turns a name, selfie, photo or video into a glowing vertical clip.'],
+      ['/ascii-lab/', 'Classic, as text', 'ASCII Lab converts a short video into green terminal art and exports it as HTML, TXT or JSON.'],
+      ['/projector-visuals/', 'On your wall', 'Projector Stage fits moving ASCII art to a wall by its corners.'],
+    ],
+    tipsTitle: 'Three things that make ASCII art readable',
+    tips: [
+      ['One clear subject', 'A face or an animal on a plain background survives. A crowded scene turns into noise.'],
+      ['Strong contrast', 'Characters have few levels of darkness, so push the light areas lighter and the dark ones darker.'],
+      ['The right number of characters', 'Too few and nobody recognizes the subject. Too many and nobody sees the letters. For a phone clip we use up to 120 characters across.'],
+    ],
+    faqTitle: 'Questions about ASCII art',
+    faqs: [
+      { q: 'What is ASCII art?', a: 'A picture made of text characters. The artist, or a program, chooses characters by their shape and by how much space they fill, so that together they read as an image.' },
+      { q: 'What does ASCII stand for?', a: 'American Standard Code for Information Interchange, a standard from 1963 that gives a number to each of 128 characters. Modern ASCII art often uses characters outside that set.' },
+      { q: 'What is an auroglyph?', a: 'A moving picture made of text characters in which color, light and motion carry the image. Pixelatmos coined the word from aurora and glyph.' },
+      { q: 'How do I turn a photo or video into ASCII art?', a: 'Open Auroglyph at pixelatmos.com/auroglyph, choose Photo, and pick your file. It runs in your browser, is free, and saves a clip or a picture. For plain text output, use ASCII Lab.' },
+      { q: 'Can ASCII art be animated?', a: 'Yes. Drawing a new grid of characters many times per second creates motion, the same way frames do in film. All the live pieces on Pixelatmos work this way.' },
+      { q: 'Where can I show ASCII art at home?', a: 'As a live wallpaper on a computer, full screen on a TV, or on a wall with a projector.' },
+    ],
+  },
+  es: {
+    title: 'Arte ASCII: qué es y cómo darle movimiento | Pixelatmos',
+    description: 'El arte ASCII es una imagen hecha con caracteres de texto. Mira ejemplos vivos, conoce sus tipos y crea el tuyo gratis con tu nombre, una foto o un video.',
+    crumb: 'Arte ASCII',
+    h1: 'Arte ASCII, de la terminal a la luz viva',
+    intro: 'El arte ASCII es una imagen hecha con caracteres de texto. Letras, números y símbolos ocupan el lugar de las pinceladas: los densos, como @ y #, forman zonas oscuras o sólidas, y los ligeros, como . y :, dejan zonas abiertas. El nombre viene de ASCII, el conjunto estándar de 128 caracteres publicado en 1963.',
+    liveTitle: 'Arte ASCII en movimiento',
+    liveIntro: 'Cada una de estas obras se dibuja en tiempo real con caracteres. Abre una para verla en grande.',
+    kindsTitle: 'Tipos de arte ASCII',
+    head: ['Tipo', 'Cómo se ve', 'Dónde aparece'],
+    kinds: [
+      ['De línea', 'Unos pocos caracteres usados como trazos, como /\\_/\\ para las orejas de un gato', 'Correos, código, chats'],
+      ['De tonos', 'Una foto convertida en caracteres según su brillo, casi siempre en un color', 'Conversores de imágenes, carteles'],
+      ['De bloques y ANSI', 'Bloques sólidos y colores de terminal', 'Foros antiguos, terminales'],
+      ['Auroglyph', 'Caracteres con color, luz y movimiento, calculados muchas veces por segundo', 'Fondos animados, clips, proyecciones'],
+    ],
+    termTitle: '¿Qué es un auroglyph?',
+    term: 'Un auroglyph es una imagen en movimiento hecha con caracteres de texto, en la que el color, la luz y el movimiento construyen la imagen. La palabra une aurora, la luz del cielo, y glyph, un signo escrito. Pixelatmos la creó para este estilo y para la herramienta que lo produce.',
+    termMore: 'El arte ASCII clásico pregunta qué carácter tiene la oscuridad adecuada. Un auroglyph añade tres preguntas: qué color tiene ahí la luz, cómo cambia en el instante siguiente y qué debe quedarse en silencio para que destaque el sujeto.',
+    makeTitle: 'Crea el tuyo',
+    make: [
+      ['/auroglyph/', 'Con tu nombre o tu cara', 'Auroglyph convierte un nombre, una selfie, una foto o un video en un clip vertical luminoso.'],
+      ['/ascii-lab/', 'Clásico, como texto', 'ASCII Lab convierte un video corto en arte verde de terminal y lo exporta como HTML, TXT o JSON.'],
+      ['/es/visuales-para-proyector/', 'En tu pared', 'Projector Stage ajusta arte ASCII en movimiento a una pared por sus esquinas.'],
+    ],
+    tipsTitle: 'Tres claves para que el arte ASCII se entienda',
+    tips: [
+      ['Un sujeto claro', 'Una cara o un animal sobre un fondo liso funciona. Una escena llena se convierte en ruido.'],
+      ['Mucho contraste', 'Los caracteres tienen pocos niveles de oscuridad: aclara lo claro y oscurece lo oscuro.'],
+      ['La cantidad justa de caracteres', 'Con muy pocos nadie reconoce al sujeto. Con demasiados nadie ve las letras. Para un clip de teléfono usamos hasta 120 caracteres de ancho.'],
+    ],
+    faqTitle: 'Preguntas sobre arte ASCII',
+    faqs: [
+      { q: '¿Qué es el arte ASCII?', a: 'Una imagen hecha con caracteres de texto. El artista, o un programa, elige cada carácter por su forma y por el espacio que llena, para que juntos se lean como una imagen.' },
+      { q: '¿Qué significa ASCII?', a: 'American Standard Code for Information Interchange, un estándar de 1963 que asigna un número a cada uno de 128 caracteres. El arte ASCII moderno suele usar también caracteres de fuera de ese conjunto.' },
+      { q: '¿Qué es un auroglyph?', a: 'Una imagen en movimiento hecha con caracteres de texto, en la que el color, la luz y el movimiento construyen la imagen. Pixelatmos creó la palabra a partir de aurora y glyph.' },
+      { q: '¿Cómo convierto una foto o un video en arte ASCII?', a: 'Abre Auroglyph en pixelatmos.com/auroglyph, elige Photo y selecciona tu archivo. Funciona en el navegador, es gratis y guarda un clip o una imagen. Si quieres texto puro, usa ASCII Lab.' },
+      { q: '¿Se puede animar el arte ASCII?', a: 'Sí. Dibujar una cuadrícula nueva de caracteres muchas veces por segundo crea movimiento, como los fotogramas en el cine. Así funcionan todas las obras vivas de Pixelatmos.' },
+      { q: '¿Dónde puedo mostrar arte ASCII en casa?', a: 'Como fondo animado en un computador, a pantalla completa en una TV o en una pared con un proyector.' },
+    ],
+  },
+} as const;
+
+const t = COPY[lang];
+const url = `${SITE}${PATHS[lang]}`;
+const gallery = ['romeo-and-juliet', 'falling-geodes', 'black-orchid', 'endless-agate', 'violet-crowntail', 'inside-the-geode'].map((s) => LIVE_ITEMS.find((i) => i.slug === s)!);
+
+const schema = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Article',
+      '@id': `${url}#article`,
+      headline: t.h1,
+      description: t.description,
+      inLanguage: lang,
+      image: `${SITE}${artPath('romeo-and-juliet', 'jpg')}`,
+      datePublished: '2026-12-24',
+      dateModified: '2026-12-24',
+      author: { '@id': `${SITE}/#person` },
+      publisher: { '@id': `${SITE}/#organization` },
+      mainEntityOfPage: url,
+      about: [{ '@type': 'Thing', name: 'ASCII art', sameAs: 'https://en.wikipedia.org/wiki/ASCII_art' }, { '@id': `${SITE}/auroglyph/#term` }],
+    },
+    {
+      '@type': 'DefinedTerm',
+      '@id': `${SITE}/auroglyph/#term`,
+      name: 'Auroglyph',
+      description: t.term,
+      inLanguage: lang,
+      url: `${SITE}/ascii-art/#auroglyph`,
+    },
+  ],
+};
+---
+
+<AppLayout title={t.title} description={t.description} image={artPath('romeo-and-juliet', 'jpg')} lang={lang} alternates={PATHS}>
+  <script type="application/ld+json" set:html={JSON.stringify(schema)} />
+  <div class="mx-auto max-w-5xl">
+    <Breadcrumbs items={[{ name: t.crumb }]} />
+    <header class="mb-10 mt-2 max-w-3xl">
+      <h1 class="font-brutal text-3xl font-black uppercase leading-none tracking-tight text-white md:text-5xl">{t.h1}</h1>
+      <p class="mt-4 text-[16px] leading-relaxed text-gray-200">{t.intro}</p>
+      <p class="mt-3 text-[13px]">
+        <a class="text-brutal-neon-cyan underline" href={lang === 'en' ? PATHS.es : PATHS.en} hreflang={lang === 'en' ? 'es' : 'en'} lang={lang === 'en' ? 'es' : 'en'}>{lang === 'en' ? 'Leer en español' : 'Read in English'}</a>
+      </p>
+    </header>
+
+    <section>
+      <h2 class="font-brutal text-xl font-black uppercase tracking-tight text-white">{t.liveTitle}</h2>
+      <p class="mb-5 mt-1 text-[14px] text-gray-400">{t.liveIntro}</p>
+      <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" lang="en">
+        {gallery.map((i, n) => <LiveCard href={i.page} name={i.name} summary={i.summary} poster={i.poster} preview={i.preview} eager={n < 2} />)}
+      </div>
+    </section>
+
+    <section class="mt-14">
+      <h2 class="mb-4 font-brutal text-xl font-black uppercase tracking-tight text-white">{t.kindsTitle}</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full border-collapse text-left text-[14px] text-gray-300">
+          <thead><tr class="border-b-2 border-white/20 text-white">{t.head.map((h) => <th class="py-2 pr-4 font-semibold">{h}</th>)}</tr></thead>
+          <tbody>
+            {t.kinds.map(([name, looks, where]) => (
+              <tr class="border-b border-white/10"><th scope="row" class="py-2.5 pr-4 font-semibold text-white">{name}</th><td class="py-2.5 pr-4">{looks}</td><td class="py-2.5">{where}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="auroglyph" class="mt-14 max-w-3xl scroll-mt-24">
+      <h2 class="mb-4 font-brutal text-xl font-black uppercase tracking-tight text-white">{t.termTitle}</h2>
+      <p class="text-[17px] leading-relaxed text-white">{t.term}</p>
+      <p class="mt-4 text-[15px] leading-relaxed text-gray-300">{t.termMore}</p>
+    </section>
+
+    <section class="mt-14">
+      <h2 class="mb-5 font-brutal text-xl font-black uppercase tracking-tight text-white">{t.makeTitle}</h2>
+      <div class="grid gap-4 sm:grid-cols-3">
+        {t.make.map(([href, name, text]) => (
+          <a href={href} class="group border-2 border-black bg-brutal-dark-bg p-5 shadow-brutal-sm transition-transform hover:-translate-y-1">
+            <h3 class="font-brutal text-sm font-black uppercase tracking-wide text-white group-hover:text-brutal-neon-cyan">{name}</h3>
+            <p class="mt-2 text-[14px] leading-relaxed text-gray-300">{text}</p>
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <section class="mt-14 max-w-3xl">
+      <h2 class="mb-4 font-brutal text-xl font-black uppercase tracking-tight text-white">{t.tipsTitle}</h2>
+      <dl class="grid gap-4 text-[15px] leading-relaxed text-gray-300">
+        {t.tips.map(([name, text]) => <div><dt class="font-semibold text-white">{name}</dt><dd>{text}</dd></div>)}
+      </dl>
+      {lang === 'en' && <p class="mt-5 text-[15px] text-gray-300">For the full method, read <a class="text-brutal-neon-cyan underline" href="/blog/faithful-ascii-art-guide/">Making Faithful ASCII Art</a>.</p>}
+    </section>
+
+    <FaqSection items={[...t.faqs]} heading={t.faqTitle} />
+  </div>
+</AppLayout>

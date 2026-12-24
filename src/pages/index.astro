@@ -2,8 +2,8 @@
 export const prerender = true;
 import AppLayout from '../layouts/AppLayout.astro';
 import { LABS } from '../config/labs';
-import BettaCard from '../components/BettaCard.astro';
-import { BETTAS, VEILS } from '../data/bettas';
+import LiveCard from '../components/LiveCard.astro';
+import { LIVE_ITEMS } from '../data/live-art';
 import { WallpaperService } from '../services/wallpaperService';
 import { wallpaperPath } from '../utils/wallpaper';
 
@@ -31,7 +31,7 @@ const stats = [
 
 <AppLayout
   title="Pixelatmos — Creative Tools for Designers, Developers & Digital Artists"
-  description="Free browser-based creative tools: turn SVG and text into interactive 3D, convert video to ASCII art, and decode any image. Plus animated betta fish live wallpapers and a tech & cyberpunk collection."
+  description="Free browser-based creative tools: turn SVG and text into interactive 3D, convert video to ASCII art, and decode any image. Plus ASCII art live wallpapers for desktop, TV and projector."
 >
   <!-- Compact hero — glitch headline, dense -->
   <section class="relative mb-8 overflow-hidden border-2 border-black bg-brutal-dark-bg px-6 py-6 shadow-brutal md:px-8">
@@ -172,14 +172,23 @@ const stats = [
   <section class="mb-12">
     <div class="mb-5 flex items-end justify-between gap-4">
       <div>
-        <h2 class="mb-1 font-brutal text-xl font-black uppercase tracking-tight text-white">Live Betta Wallpapers</h2>
-        <p class="font-mono text-[11px] text-gray-400">Veiltail bettas in slow motion. Use one as your desktop, or add your name.</p>
+        <h2 class="mb-1 font-brutal text-xl font-black uppercase tracking-tight text-white">ASCII Art Live Wallpapers</h2>
+        <p class="font-mono text-[11px] text-gray-400">Moving art made of characters, for your desktop, TV or wall.</p>
       </div>
-      <a href="/betta-wallpapers/" class="shrink-0 font-brutal text-[11px] font-black uppercase tracking-wide text-brutal-neon-cyan hover:underline">View all {BETTAS.length} →</a>
+      <a href="/live-wallpapers/" class="shrink-0 font-brutal text-[11px] font-black uppercase tracking-wide text-brutal-neon-cyan hover:underline">View all {LIVE_ITEMS.length} →</a>
     </div>
     <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-      {VEILS.map((betta) => <BettaCard betta={betta} />)}
+      {['romeo-and-juliet', 'black-orchid', 'falling-geodes', 'magenta-silk', 'endless-agate', 'velvet-duet']
+        .map((slug) => LIVE_ITEMS.find((i) => i.slug === slug)!)
+        .map((i) => <LiveCard href={i.page} name={i.name} summary={i.summary} poster={i.poster} preview={i.preview} />)}
     </div>
+    <a href="/projector-visuals/" class="group mt-5 flex flex-wrap items-center justify-between gap-4 border-2 border-black bg-brutal-dark-bg p-5 shadow-brutal-sm transition-transform hover:-translate-y-1">
+      <span>
+        <span class="block font-brutal text-lg font-black uppercase tracking-tight text-white">Got a projector?</span>
+        <span class="mt-1 block text-[14px] text-gray-300">Turn a wall into an ASCII art stage. Choose a piece, fit it by the corners, leave it on.</span>
+      </span>
+      <span class="border-2 border-black bg-brutal-neon-cyan px-4 py-2.5 font-brutal text-xs font-black uppercase tracking-wide text-black">Open Projector Stage</span>
+    </a>
   </section>
 
   <!-- Wallpapers (secondary, SEO depth) -->

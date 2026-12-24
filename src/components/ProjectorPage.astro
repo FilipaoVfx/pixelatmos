@@ -1,0 +1,197 @@
+---
+/** The projector page in one language. Both languages share this markup. */
+import AppLayout from '../layouts/AppLayout.astro';
+import Breadcrumbs from './Breadcrumbs.astro';
+import FaqSection from './FaqSection.astro';
+import LiveCard from './LiveCard.astro';
+import { ProjectorStage } from '../features/projector/ProjectorStage';
+import { artPath, LIVE_ITEMS } from '../data/live-art';
+
+interface Props {
+  lang: 'en' | 'es';
+}
+const { lang } = Astro.props;
+const SITE = 'https://pixelatmos.com';
+const PATHS = { en: '/projector-visuals/', es: '/es/visuales-para-proyector/' };
+
+const COPY = {
+  en: {
+    title: 'Projector Visuals: Turn Your Wall Into ASCII Art | Pixelatmos',
+    description: 'Got a new projector? Play free moving ASCII art on your wall. Choose a visual, fit it to the wall by its corners and let it change by itself. No install.',
+    crumb: 'Projector visuals',
+    h1: 'Turn your projector into an ASCII art stage',
+    intro: 'Projector Stage plays moving art made of characters on any wall. Connect your projector, choose a visual, drag the corners until it fits, and leave it on. It runs in the browser, it is free, and there is nothing to install.',
+    loading: 'Loading Projector Stage…',
+    howTitle: 'How to project art on your wall',
+    how: [
+      ['Connect the projector', 'Use an HDMI cable, or cast your screen. If your projector has its own web browser, open this page there.'],
+      ['Darken the room', 'A projector cannot project black: dark areas are simply the wall. The less light in the room, the deeper they look.'],
+      ['Start projecting', 'Choose a visual and press "Start projecting". The controls hide after a few seconds.'],
+      ['Fit it to the wall', 'Press "Fit to wall" and drag each corner to where the picture should end: a wall, a door, a canvas or a box. Your corners are remembered for next time.'],
+    ],
+    whatTitle: 'What should I project?',
+    whatIntro: 'It depends on the room and the moment. These are the pieces we would start with.',
+    head: ['Moment', 'Project this', 'Why it works'],
+    what: [
+      ['Dinner or drinks', 'romeo-and-juliet', 'Slow, warm and never the same twice'],
+      ['A party', 'falling-geodes', 'Stones light up the room as they open'],
+      ['A whole wall', 'inside-the-geode', 'Fills the edges and adds depth'],
+      ['Falling asleep', 'endless-agate', 'Steady movement with no sudden events'],
+      ['A room with some light', 'black-orchid', 'Strong dark outline on a light ground'],
+    ],
+    sizeTitle: 'How big will the picture be?',
+    size: 'Divide the distance to the wall by the throw ratio printed in your projector\'s manual. A projector with a throw ratio of 1.2 placed 2.4 m from the wall makes a picture 2 m wide. Moving it farther makes the picture larger and dimmer: twice the width spreads the same light over four times the area.',
+    defTitle: 'What is this kind of art called?',
+    def: 'Pictures made of text characters are ASCII art. When they move and carry color and light, we call them <a class="text-brutal-neon-cyan underline" href="/ascii-art/">auroglyphs</a>. They suit projectors because they are made of thousands of bright marks on a dark ground, so the wall itself becomes the background.',
+    galleryTitle: 'Visuals made for the dark',
+    all: 'See all live pieces →', allHref: '/live-wallpapers/',
+    faqTitle: 'Projector questions',
+    faqs: [
+      { q: 'What can I project on my wall besides movies?', a: 'Moving art, slow ambient scenes, a virtual window, a clock or an aquarium. On this page you can project ASCII art pieces for free: two dancing betta fish, glowing geodes, a crystal tunnel or an endless agate.' },
+      { q: 'Do I need software for projection mapping?', a: 'Not for a flat surface. Projector Stage fits the picture to a wall, door or box by its four corners, in the browser. For several surfaces at once or curved objects you need dedicated mapping software.' },
+      { q: 'Can I project on a wall without a screen?', a: 'Yes. A smooth, matte, white or light gray wall works well for art. Texture and color show through more in films than in glowing characters on black.' },
+      { q: 'How many lumens do I need for ambient visuals?', a: 'Less than for films in daylight. In a dark room a small portable projector is enough for these pieces. If the room has lamps on or daylight, choose one of the light visuals or a brighter projector.' },
+      { q: 'Will it damage my projector to leave it on?', a: 'Lamps and LEDs wear with hours of use, so it uses up part of their life like any other content. The visuals never stay still, and you can lower the brightness here. Follow the ventilation advice in your manual.' },
+      { q: 'Does it have sound?', a: 'No. Play your own music from any app while the visual is on screen.' },
+    ],
+  },
+  es: {
+    title: 'Visuales para proyector: arte ASCII en tu pared | Pixelatmos',
+    description: '¿Estrenas proyector? Proyecta gratis arte ASCII en movimiento en tu pared. Elige un visual, ajústalo por las esquinas y déjalo cambiar solo. Sin instalar nada.',
+    crumb: 'Visuales para proyector',
+    h1: 'Convierte tu proyector en un escenario de arte ASCII',
+    intro: 'Projector Stage muestra arte en movimiento, hecho con caracteres, en cualquier pared. Conecta el proyector, elige un visual, arrastra las esquinas hasta que encaje y déjalo encendido. Funciona en el navegador, es gratis y no hay que instalar nada.',
+    loading: 'Cargando Projector Stage…',
+    howTitle: 'Cómo proyectar arte en tu pared',
+    how: [
+      ['Conecta el proyector', 'Usa un cable HDMI o duplica tu pantalla sin cables. Si tu proyector tiene navegador propio, abre esta página ahí.'],
+      ['Oscurece la sala', 'Un proyector no puede proyectar negro: las zonas oscuras son la propia pared. Cuanta menos luz haya, más profundas se ven.'],
+      ['Empieza a proyectar', 'Elige un visual y pulsa "Empezar a proyectar". Los controles se ocultan a los pocos segundos.'],
+      ['Ajústalo a la pared', 'Pulsa "Ajustar a la pared" y arrastra cada esquina hasta donde deba terminar la imagen: una pared, una puerta, un lienzo o una caja. La próxima vez recordará tus esquinas.'],
+    ],
+    whatTitle: '¿Qué puedo proyectar?',
+    whatIntro: 'Depende de la sala y del momento. Nosotros empezaríamos por estas obras.',
+    head: ['Momento', 'Proyecta', 'Por qué funciona'],
+    what: [
+      ['Una cena', 'romeo-and-juliet', 'Lento, cálido y siempre distinto'],
+      ['Una fiesta', 'falling-geodes', 'Las piedras iluminan la sala al abrirse'],
+      ['Una pared entera', 'inside-the-geode', 'Llena los bordes y da profundidad'],
+      ['Para dormir', 'endless-agate', 'Movimiento constante, sin sobresaltos'],
+      ['Una sala con algo de luz', 'black-orchid', 'Silueta oscura y fuerte sobre fondo claro'],
+    ],
+    sizeTitle: '¿De qué tamaño saldrá la imagen?',
+    size: 'Divide la distancia a la pared entre la relación de tiro que indica el manual de tu proyector. Con una relación de 1,2 y a 2,4 m de la pared, la imagen mide 2 m de ancho. Si lo alejas, la imagen crece y pierde brillo: el doble de ancho reparte la misma luz en cuatro veces más superficie.',
+    defTitle: '¿Cómo se llama este tipo de arte?',
+    def: 'Las imágenes hechas con caracteres de texto son arte ASCII. Cuando se mueven y llevan color y luz, las llamamos <a class="text-brutal-neon-cyan underline" href="/es/arte-ascii/">auroglyphs</a>. Van muy bien con un proyector porque son miles de marcas brillantes sobre un fondo oscuro, y la pared misma hace de fondo.',
+    galleryTitle: 'Visuales hechos para la oscuridad',
+    all: 'Ver todas las obras (en inglés) →', allHref: '/live-wallpapers/',
+    faqTitle: 'Preguntas sobre proyectores',
+    faqs: [
+      { q: '¿Qué puedo proyectar en la pared además de películas?', a: 'Arte en movimiento, escenas de ambiente, una ventana virtual, un reloj o un acuario. En esta página puedes proyectar gratis obras de arte ASCII: dos peces betta que danzan, geodas que brillan, un túnel de cristal o un ágata infinita.' },
+      { q: '¿Necesito un programa para hacer projection mapping?', a: 'Para una superficie plana, no. Projector Stage ajusta la imagen a una pared, una puerta o una caja por sus cuatro esquinas, desde el navegador. Para varias superficies a la vez u objetos curvos sí hace falta un programa especializado.' },
+      { q: '¿Puedo proyectar en la pared sin pantalla?', a: 'Sí. Una pared lisa y mate, blanca o gris claro, funciona bien para arte. La textura y el color de la pared se notan más en una película que en caracteres brillantes sobre negro.' },
+      { q: '¿Cuántos lúmenes necesito para visuales de ambiente?', a: 'Menos que para ver películas de día. En una sala oscura basta un proyector portátil pequeño. Si hay lámparas encendidas o luz natural, elige uno de los visuales claros o un proyector más potente.' },
+      { q: '¿Se daña el proyector si lo dejo encendido?', a: 'Las lámparas y los LED se gastan con las horas de uso, igual que con cualquier otro contenido. Los visuales nunca se quedan quietos y aquí puedes bajar el brillo. Sigue los consejos de ventilación del manual.' },
+      { q: '¿Tiene sonido?', a: 'No. Pon tu propia música desde cualquier aplicación mientras se ve la obra.' },
+    ],
+  },
+} as const;
+
+const t = COPY[lang];
+const url = `${SITE}${PATHS[lang]}`;
+const item = (slug: string) => LIVE_ITEMS.find((i) => i.slug === slug)!;
+const gallery = LIVE_ITEMS.filter((i) => i.dark).slice(0, 6);
+
+const schema = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebApplication',
+      '@id': `${url}#app`,
+      name: 'Projector Stage',
+      description: t.description,
+      url,
+      inLanguage: lang,
+      applicationCategory: 'MultimediaApplication',
+      operatingSystem: 'Web',
+      browserRequirements: 'WebGL',
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      creator: { '@id': `${SITE}/#organization` },
+      about: { '@id': `${SITE}/auroglyph/#term` },
+    },
+    {
+      '@type': 'HowTo',
+      name: t.howTitle,
+      inLanguage: lang,
+      step: t.how.map(([name, text], i) => ({ '@type': 'HowToStep', position: i + 1, name, text })),
+    },
+  ],
+};
+---
+
+<AppLayout title={t.title} description={t.description} image={artPath('falling-geodes', 'jpg')} lang={lang} alternates={PATHS}>
+  <script type="application/ld+json" set:html={JSON.stringify(schema)} />
+  <div class="mx-auto max-w-5xl">
+    <Breadcrumbs items={[{ name: t.crumb }]} />
+    <header class="mb-6 mt-2 max-w-3xl">
+      <h1 class="font-brutal text-3xl font-black uppercase leading-none tracking-tight text-white md:text-5xl">{t.h1}</h1>
+      <p class="mt-4 text-[15px] leading-relaxed text-gray-300">{t.intro}</p>
+      <p class="mt-3 text-[13px]">
+        <a class="text-brutal-neon-cyan underline" href={lang === 'en' ? PATHS.es : PATHS.en} hreflang={lang === 'en' ? 'es' : 'en'} lang={lang === 'en' ? 'es' : 'en'}>{lang === 'en' ? 'Leer en español' : 'Read in English'}</a>
+      </p>
+    </header>
+
+    <ProjectorStage lang={lang} client:only="react">
+      <div slot="fallback" class="grid aspect-video w-full place-items-center border-2 border-black bg-black font-mono text-sm text-gray-400">{t.loading}</div>
+    </ProjectorStage>
+
+    <section class="mt-14 max-w-3xl">
+      <h2 class="mb-4 font-brutal text-xl font-black uppercase tracking-tight text-white">{t.howTitle}</h2>
+      <ol class="grid list-decimal gap-4 pl-5 text-[15px] leading-relaxed text-gray-300 marker:font-bold marker:text-brutal-neon-cyan">
+        {t.how.map(([name, text]) => <li><strong class="text-white">{name}.</strong> {text}</li>)}
+      </ol>
+    </section>
+
+    <section class="mt-14">
+      <h2 class="mb-2 font-brutal text-xl font-black uppercase tracking-tight text-white">{t.whatTitle}</h2>
+      <p class="mb-4 text-[15px] text-gray-300">{t.whatIntro}</p>
+      <div class="overflow-x-auto">
+        <table class="w-full border-collapse text-left text-[14px] text-gray-300">
+          <thead><tr class="border-b-2 border-white/20 text-white">{t.head.map((h) => <th class="py-2 pr-4 font-semibold">{h}</th>)}</tr></thead>
+          <tbody>
+            {t.what.map(([moment, slug, why]) => (
+              <tr class="border-b border-white/10">
+                <th scope="row" class="py-2.5 pr-4 font-semibold text-white">{moment}</th>
+                <td class="py-2.5 pr-4"><a class="text-brutal-neon-cyan hover:underline" href={item(slug).page}>{item(slug).name}</a></td>
+                <td class="py-2.5">{why}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="mt-14 grid gap-10 md:grid-cols-2">
+      <section>
+        <h2 class="mb-3 font-brutal text-xl font-black uppercase tracking-tight text-white">{t.sizeTitle}</h2>
+        <p class="text-[15px] leading-relaxed text-gray-300">{t.size}</p>
+      </section>
+      <section>
+        <h2 class="mb-3 font-brutal text-xl font-black uppercase tracking-tight text-white">{t.defTitle}</h2>
+        <p class="text-[15px] leading-relaxed text-gray-300" set:html={t.def} />
+      </section>
+    </div>
+
+    <section class="mt-14">
+      <div class="mb-5 flex flex-wrap items-end justify-between gap-3">
+        <h2 class="font-brutal text-xl font-black uppercase tracking-tight text-white">{t.galleryTitle}</h2>
+        <a href={t.allHref} class="font-brutal text-[11px] font-black uppercase tracking-wide text-brutal-neon-cyan hover:underline">{t.all}</a>
+      </div>
+      <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" lang="en">
+        {gallery.map((i) => <LiveCard href={i.page} name={i.name} summary={i.summary} poster={i.poster} preview={i.preview} />)}
+      </div>
+    </section>
+
+    <FaqSection items={[...t.faqs]} heading={t.faqTitle} />
+  </div>
+</AppLayout>
