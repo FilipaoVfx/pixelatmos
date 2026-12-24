@@ -53,6 +53,9 @@ export function headAt(time: number, look: VeilLook, index: number, aspect: numb
     case 'close':
       p = [0.85 * wide * m1 * Math.sin(a), 0.1 * m2 * Math.sin(2 * a), 0.5 * Math.cos(a)];
       break;
+    case 'around': // circles the wood of a planted tank, low and to one side of it
+      p = [0.12 + 0.86 * wide * m1 * Math.sin(a), -0.3 + 0.15 * m2 * Math.sin(2 * a + 0.4), 0.5 * Math.cos(a) + 0.06];
+      break;
     default: // orbit
       p = [wide * m1 * Math.sin(a), 0.1 * m2 * Math.sin(2 * a + 0.9), 0.56 * Math.cos(a)];
   }
@@ -100,6 +103,9 @@ export const VEIL_STRIDE = 9;
 const gridSize = (f: FinSpec) => (f.rays + 1) * (f.segments + 1);
 const VERTICES = [...FINS, ...NEAR_FINS].reduce((n, f) => n + gridSize(f), 0) + (BODY_ROWS + 1) * (BODY_SIDES + 1) + 8;
 
+/** Where the body and eyes sit in VEIL_INDICES: [start, count]. */
+export const VEIL_BODY_RANGE: [number, number] = [0, 0];
+
 function buildIndices(): Uint16Array {
   const out: number[] = [];
   let base = 0;
@@ -114,11 +120,13 @@ function buildIndices(): Uint16Array {
     base += (columns + 1) * (rows + 1);
   };
   FINS.forEach((f) => grid(f.rays, f.segments));
+  VEIL_BODY_RANGE[0] = out.length;
   grid(BODY_ROWS, BODY_SIDES);
   for (let e = 0; e < 2; e++) {
     out.push(base, base + 1, base + 2, base + 2, base + 1, base + 3);
     base += 4;
   }
+  VEIL_BODY_RANGE[1] = out.length - VEIL_BODY_RANGE[0];
   NEAR_FINS.forEach((f) => grid(f.rays, f.segments));
   return Uint16Array.from(out);
 }

@@ -50,7 +50,7 @@ export interface VeilFish {
 /** Calm veiltails on light paper. They do not react to anything. */
 export interface VeilLook {
   scene: 'veil';
-  path: 'orbit' | 'eight' | 'rise' | 'close';
+  path: 'orbit' | 'eight' | 'rise' | 'close' | 'around';
   /** Water at the top, at the bottom, and the soft wash between. */
   paper: [string, string, string];
   fish: VeilFish[];

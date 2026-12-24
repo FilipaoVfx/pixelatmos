@@ -178,7 +178,7 @@ const stats = [
       <a href="/live-wallpapers/" class="shrink-0 font-brutal text-[11px] font-black uppercase tracking-wide text-brutal-neon-cyan hover:underline">View all {LIVE_ITEMS.length} →</a>
     </div>
     <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-      {['romeo-and-juliet', 'labrador-aurora', 'black-orchid', 'amethyst-cavern', 'opal-storm', 'velvet-duet', 'lapis-night', 'bismuth-city', 'magenta-silk']
+      {['moonlit-blossom', 'romeo-and-juliet', 'labrador-aurora', 'black-orchid', 'amethyst-cavern', 'emerald-garden', 'opal-storm', 'velvet-duet', 'ember-grove']
         .map((slug) => LIVE_ITEMS.find((i) => i.slug === slug)!)
         .map((i) => <LiveCard href={i.page} name={i.name} summary={i.summary} poster={i.poster} preview={i.preview} />)}
     </div>

@@ -8,9 +8,9 @@ import { artPath, LIVE_ITEMS, PIECES } from '../../data/live-art';
 
 const SITE = 'https://pixelatmos.com';
 const title = 'ASCII Art Live Wallpapers — Free, Animated | Pixelatmos';
-const description = `${LIVE_ITEMS.length} animated wallpapers made of characters: dancing bettas, opal storms, crystal caves and glowing stones. For Windows, TV and projector. Free.`;
+const description = `${LIVE_ITEMS.length} animated wallpapers made of characters: planted aquariums, dancing bettas, opal storms and glowing stones. For Windows, TV and projector. Free.`;
 const inGroups = (...groups: string[]) => LIVE_ITEMS.filter((i) => PIECES.some((p) => p.slug === i.slug && groups.includes(p.group)));
-const featured = inGroups('duet', 'atmosphere', 'geode');
+const featured = inGroups('aquascape', 'duet', 'atmosphere', 'geode');
 const stones = inGroups('stone');
 const bettas = LIVE_ITEMS.filter((i) => !PIECES.some((p) => p.slug === i.slug));
 

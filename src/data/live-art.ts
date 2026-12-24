@@ -3,6 +3,7 @@
  * and the full list of everything that can run as a live wallpaper or on a
  * projector. The bettas have their own engine and data in bettas.ts.
  */
+import { AQUASCAPES } from './aquascapes';
 import { ATMOSPHERES, STONE_PIECES } from './minerals';
 import { BETTAS, bettaPath, livePath, posterPath, previewPath, sharePath } from './bettas';
 
@@ -19,7 +20,7 @@ export interface LivePiece {
   slug: string;
   name: string;
   kind: string;
-  group: 'duet' | 'atmosphere' | 'geode' | 'stone';
+  group: 'aquascape' | 'duet' | 'atmosphere' | 'geode' | 'stone';
   summary: string;
   about: [string, string];
   facts: { label: string; value: string }[];
@@ -115,7 +116,7 @@ const FIRST: LivePiece[] = [
   },
 ];
 
-export const PIECES: LivePiece[] = [FIRST[0], ...ATMOSPHERES, ...FIRST.slice(1), ...STONE_PIECES];
+export const PIECES: LivePiece[] = [...AQUASCAPES, FIRST[0], ...ATMOSPHERES, ...FIRST.slice(1), ...STONE_PIECES];
 
 export const piecePath = (slug: string) => `/live-wallpapers/${slug}/`;
 export const artPath = (slug: string, extension: 'webp' | 'jpg' | 'mp4') => `/live-art/${slug}.${extension}`;
