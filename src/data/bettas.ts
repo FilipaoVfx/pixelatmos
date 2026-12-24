@@ -3,7 +3,8 @@
  * its page says. One entry here creates its page, its live link, its card and
  * its sitemap rows.
  */
-export interface BettaLook {
+/** A betta that swims, eats and flares. */
+export interface SwimLook {
   /** Lone fish, or a male facing his own reflection. */
   scene: 'single' | 'mirror';
   water: string;
@@ -30,6 +31,34 @@ export interface BettaLook {
   facing: 1 | -1;
 }
 
+export interface VeilFish {
+  body: string;
+  belly: string;
+  /** Fin colour from the body out to the tip. */
+  root: string;
+  mid: string;
+  edge: string;
+  sheen: string;
+  /** 0 matte, 1 satin. */
+  gloss: number;
+  size: number;
+  /** Fin length, 1 is a standard veil. */
+  veil: number;
+  phase: number;
+}
+
+/** Calm veiltails on light paper. They do not react to anything. */
+export interface VeilLook {
+  scene: 'veil';
+  path: 'orbit' | 'eight' | 'rise' | 'close';
+  /** Water at the top, at the bottom, and the soft wash between. */
+  paper: [string, string, string];
+  fish: VeilFish[];
+  seed: number;
+}
+
+export type Look = SwimLook | VeilLook;
+
 export interface Betta {
   slug: string;
   name: string;
@@ -40,10 +69,125 @@ export interface Betta {
   /** Two short paragraphs, unique to the page. */
   about: [string, string];
   facts: { label: string; value: string }[];
-  look: BettaLook;
+  look: Look;
 }
 
 export const BETTAS: Betta[] = [
+  {
+    slug: 'amethyst-veil',
+    name: 'Amethyst Veil',
+    variety: 'Veiltail',
+    accent: '#a45cff',
+    summary: 'An amethyst veiltail betta gliding in slow circles over pale lilac water.',
+    about: [
+      'One purple veiltail swims a long, unhurried circle. The tail does not simply wave: it follows the line the fish has already swum, so each turn passes through the fins a moment later, from the body to the tips.',
+      'The water is pale lilac and nothing else is on the screen. It is the quietest piece of the collection, made for a desktop you look at all day.',
+    ],
+    facts: [
+      { label: 'Tail', value: 'Veiltail, long and falling' },
+      { label: 'Motion', value: 'Slow circle, no interaction' },
+      { label: 'Colors', value: 'Amethyst, deep violet, pale lilac water' },
+    ],
+    look: { scene: 'veil', path: 'orbit', paper: ['#fbf8ff', '#e6dcf7', '#d3c1f0'], seed: 1.1, fish: [
+      { body: '#5a1fa8', belly: '#8a4bdc', root: '#4a158f', mid: '#8b35e0', edge: '#c58bff', sheen: '#e2c4ff', gloss: 0.8, size: 1, veil: 1, phase: 0 },
+    ] },
+  },
+  {
+    slug: 'black-orchid',
+    name: 'Black Orchid',
+    variety: 'Black orchid veiltail',
+    accent: '#c9a2ff',
+    summary: 'A matte black veiltail betta with violet light along its folds, on ivory water.',
+    about: [
+      'The body is matte black and gives almost no reflection. Color appears only where the fins thin out or turn away from you, and there it is violet, the way black petals show purple against the light.',
+      'Black on ivory makes this the strongest contrast of the set. The outline is what you see first, so it holds up well on a large monitor or a TV across the room.',
+    ],
+    facts: [
+      { label: 'Tail', value: 'Veiltail, extra long' },
+      { label: 'Motion', value: 'Figure eight, no interaction' },
+      { label: 'Colors', value: 'Matte black, violet, ivory water' },
+    ],
+    look: { scene: 'veil', path: 'eight', paper: ['#fffdf9', '#efe8ec', '#dccfe2'], seed: 2.4, fish: [
+      { body: '#0c0a10', belly: '#17121d', root: '#09070c', mid: '#1b1225', edge: '#5b2f8f', sheen: '#6d42a8', gloss: 0.12, size: 1, veil: 1.05, phase: 1.3 },
+    ] },
+  },
+  {
+    slug: 'magenta-silk',
+    name: 'Magenta Silk',
+    variety: 'Veiltail, close view',
+    accent: '#ff3fb4',
+    summary: 'A close view of a magenta veiltail betta, its fins filling a blush-white screen like silk.',
+    about: [
+      'Here the view moves in until the fins are larger than the fish. Magenta cloth folds, thins out and opens again across the whole screen, and the body only passes through.',
+      'It is the most energetic of the calm pieces because there is always a fold in motion somewhere. The speed stays slow, close to a resting breath.',
+    ],
+    facts: [
+      { label: 'Tail', value: 'Veiltail, seen up close' },
+      { label: 'Motion', value: 'Folding fins, no interaction' },
+      { label: 'Colors', value: 'Magenta, plum, blush-white water' },
+    ],
+    look: { scene: 'veil', path: 'close', paper: ['#fff8fc', '#fbe1ef', '#f5c4e0'], seed: 3.3, fish: [
+      { body: '#a50d6e', belly: '#d93a9c', root: '#7d0a5c', mid: '#e01f96', edge: '#ff8fd0', sheen: '#ffd0ec', gloss: 0.9, size: 1.5, veil: 1.05, phase: 2.2 },
+    ] },
+  },
+  {
+    slug: 'crimson-passion',
+    name: 'Crimson Passion',
+    variety: 'Red veiltail',
+    accent: '#ff3b4e',
+    summary: 'A passion-red veiltail betta rising and falling through warm, rose-white water.',
+    about: [
+      'This veiltail climbs, turns at the top and lets itself sink, and the red tail opens under it on the way down. The fins run from near-black at the root to pure red at the edge.',
+      'Rose-white water keeps the red warm without letting it glare. Because the fish moves up and down, it is a good choice for a phone or a vertical monitor.',
+    ],
+    facts: [
+      { label: 'Tail', value: 'Veiltail, long and falling' },
+      { label: 'Motion', value: 'Rise and sink, no interaction' },
+      { label: 'Colors', value: 'Passion red, oxblood, rose-white water' },
+    ],
+    look: { scene: 'veil', path: 'rise', paper: ['#fffaf8', '#f8e3e0', '#f1c9c8'], seed: 4.6, fish: [
+      { body: '#a00618', belly: '#d3152c', root: '#4d0410', mid: '#c80a22', edge: '#ff3a4a', sheen: '#ffb3a8', gloss: 0.7, size: 1, veil: 1.08, phase: 3.1 },
+    ] },
+  },
+  {
+    slug: 'plum-ember',
+    name: 'Plum Ember',
+    variety: 'Bicolor veiltail',
+    accent: '#ff5a8a',
+    summary: 'A dark plum veiltail betta whose fins burn from black through magenta to red.',
+    about: [
+      'All the colors of the series meet in one fish: a near-black plum body, magenta in the middle of the fins and a red edge. As the cloth folds, the three slide over each other and briefly mix.',
+      'The water is a cool pearl gray, chosen so none of the warm colors has competition. It pairs well with a neutral desktop theme.',
+    ],
+    facts: [
+      { label: 'Tail', value: 'Veiltail, three-color fins' },
+      { label: 'Motion', value: 'Wide figure eight, no interaction' },
+      { label: 'Colors', value: 'Black plum, magenta, red, pearl-gray water' },
+    ],
+    look: { scene: 'veil', path: 'eight', paper: ['#fcfbfd', '#e7e5ee', '#d6cfe0'], seed: 5.7, fish: [
+      { body: '#22091f', belly: '#4a1240', root: '#17060f', mid: '#b0106e', edge: '#ff3048', sheen: '#ff9cc4', gloss: 0.45, size: 1.08, veil: 1.05, phase: 4.4 },
+    ] },
+  },
+  {
+    slug: 'velvet-duet',
+    name: 'Velvet Duet',
+    variety: 'Two veiltails',
+    accent: '#d06bff',
+    summary: 'A matte black and a magenta veiltail betta circling each other over pale violet water.',
+    about: [
+      'Two veiltails share one circle, always on opposite sides of it. One is matte black, the other magenta violet, and their tails cross in front of and behind each other as they turn.',
+      'In life two male bettas would fight, so this is a dance that only exists as a drawing. It fills wide screens evenly and never leaves one side empty.',
+    ],
+    facts: [
+      { label: 'Tail', value: 'Two veiltails' },
+      { label: 'Motion', value: 'Shared circle, no interaction' },
+      { label: 'Colors', value: 'Matte black, magenta violet, pale violet water' },
+    ],
+    look: { scene: 'veil', path: 'orbit', paper: ['#fdfaff', '#ebe0f6', '#dac7ee'], seed: 0.4, fish: [
+      { body: '#0d0a12', belly: '#1b1424', root: '#0a070d', mid: '#22142e', edge: '#7a3bb0', sheen: '#7d4db8', gloss: 0.15, size: 0.8, veil: 1.05, phase: 0.6 },
+      { body: '#8d1191', belly: '#c23bc4', root: '#5f0c74', mid: '#cc22b4', edge: '#ff93e2', sheen: '#ffd2f4', gloss: 0.85, size: 0.8, veil: 1.05, phase: 3.7 },
+    ] },
+  },
   {
     slug: 'golden-halfmoon',
     name: 'Golden Halfmoon',
@@ -153,3 +297,8 @@ export const livePath = (slug: string) => `/live/${slug}/`;
 export const posterPath = (slug: string) => `/bettas/${slug}.webp`;
 export const sharePath = (slug: string) => `/bettas/${slug}.jpg`;
 export const previewPath = (slug: string) => `/bettas/${slug}.mp4`;
+
+/** Pieces to watch, and pieces that react to the pointer. */
+export const isCalm = (b: Betta) => b.look.scene === 'veil';
+export const VEILS = BETTAS.filter(isCalm);
+export const SWIMMERS = BETTAS.filter((b) => !isCalm(b));

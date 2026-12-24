@@ -4,15 +4,17 @@ import AppLayout from '../../layouts/AppLayout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import FaqSection from '../../components/FaqSection.astro';
 import BettaCard from '../../components/BettaCard.astro';
-import { BETTAS, bettaPath, posterPath, sharePath } from '../../data/bettas';
+import { BETTAS, bettaPath, posterPath, sharePath, SWIMMERS, VEILS } from '../../data/bettas';
 
 const SITE = 'https://pixelatmos.com';
 const title = 'Betta Fish Live Wallpapers — Free & Animated | Pixelatmos';
 const description =
-  'Six animated betta fish wallpapers drawn live in glowing characters. Feed them, add your name, use them as a live desktop background or save a 4K picture. Free.';
+  'Twelve animated betta fish wallpapers: purple, black, magenta and red veiltails in slow motion, plus six that react to you. Live desktop background or 4K. Free.';
 
 const faqs = [
-  { q: 'What is a betta fish live wallpaper?', a: 'It is a background that moves. In this collection each betta swims in real time inside your browser and reacts to your pointer, so it is never the same twice. You can also save it as a still picture or a short video loop.' },
+  { q: 'What is a betta fish live wallpaper?', a: 'It is a background that moves. In this collection each betta is drawn in real time inside your browser. Six veiltails swim slowly on their own, and six more react to your pointer. You can also save it as a still picture or a short video loop.' },
+  { q: 'Which ones are best for relaxing or working?', a: 'The six veiltails: Amethyst Veil, Black Orchid, Magenta Silk, Crimson Passion, Plum Ember and Velvet Duet. They have light backgrounds, slow fins and no interaction, so nothing on the screen asks for your attention.' },
+  { q: 'Do you have purple or black betta wallpapers?', a: 'Yes. Amethyst Veil is purple, Violet Crowntail is violet and gold, and Black Orchid is matte black with violet edges. Velvet Duet pairs a black betta with a magenta one.' },
   { q: 'How do I set a live betta wallpaper on Windows?', a: 'Install Lively Wallpaper, a free and open source app for Windows 10 and 11. On any betta page choose "Copy live wallpaper link", then add that link in Lively as a new wallpaper. If you prefer a video, choose "Record loop" and add the saved file instead.' },
   { q: 'Can I use them on a phone?', a: 'Yes. Choose "Phone", then "Save picture" for a still background. "Record loop" saves a vertical video, which you can use on Android phones and apps that accept video wallpapers. On iPhone, use the still picture.' },
   { q: 'Can I put my name in the wallpaper?', a: 'Yes. Type a name on any betta page and the fish and the water are redrawn with its letters. The live link and the downloads keep it.' },
@@ -41,7 +43,7 @@ const collection = {
 };
 ---
 
-<AppLayout title={title} description={description} image={sharePath('golden-halfmoon')}>
+<AppLayout title={title} description={description} image={sharePath('black-orchid')}>
   <script type="application/ld+json" set:html={JSON.stringify(collection)} />
   <div class="mx-auto max-w-6xl">
     <Breadcrumbs items={[{ name: 'Wallpapers', href: '/wallpapers/' }, { name: 'Live bettas' }]} />
@@ -49,15 +51,27 @@ const collection = {
     <header class="mb-8 mt-2 max-w-3xl">
       <h1 class="font-brutal text-3xl font-black uppercase leading-none tracking-tight text-white md:text-5xl">Betta fish live wallpapers</h1>
       <p class="mt-4 text-[15px] leading-relaxed text-gray-300">
-        These are six animated betta fish wallpapers, drawn live in glowing characters. They follow
-        your pointer, eat when you tap and flare when you hold. Use them as a live desktop background,
-        fill a TV with one, or save a 4K picture. They are free and need no account.
+        These are {BETTAS.length} animated betta fish wallpapers, drawn live in characters. Six are veiltails
+        in purple, black, magenta and red that drift slowly over light water. Six swim in dark tanks and
+        react to you. Use any of them as a live desktop background, fill a TV with one, or save a 4K
+        picture. They are free and need no account.
       </p>
     </header>
 
-    <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-      {BETTAS.map((betta, i) => <BettaCard betta={betta} heading="h2" eager={i < 2} />)}
-    </div>
+    <section>
+      <h2 class="font-brutal text-xl font-black uppercase tracking-tight text-white">Veiltails in slow motion</h2>
+      <p class="mb-5 mt-1 text-[14px] text-gray-400">To watch, not to touch. Long fins on light backgrounds.</p>
+      <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {VEILS.map((betta, i) => <BettaCard betta={betta} eager={i < 2} />)}
+      </div>
+    </section>
+    <section class="mt-12">
+      <h2 class="font-brutal text-xl font-black uppercase tracking-tight text-white">Bettas that react to you</h2>
+      <p class="mb-5 mt-1 text-[14px] text-gray-400">They follow your pointer, eat when you tap and flare when you hold.</p>
+      <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {SWIMMERS.map((betta) => <BettaCard betta={betta} />)}
+      </div>
+    </section>
 
     <section class="mt-14 max-w-3xl">
       <h2 class="mb-4 font-brutal text-xl font-black uppercase tracking-tight text-white">Set one as your live wallpaper on Windows</h2>

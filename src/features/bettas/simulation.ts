@@ -2,7 +2,7 @@
  * How a betta swims, eats and flares, and the triangles that draw it.
  * Coordinates: y from -1 (bottom) to 1 (top), x from -aspect to aspect.
  */
-import type { BettaLook } from '../../data/bettas';
+import type { SwimLook } from '../../data/bettas';
 
 export const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
 export const mix = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -31,11 +31,12 @@ function random(s: TankState): number {
   return s.random / 4294967296;
 }
 
-export function createTank(look: BettaLook): TankState {
-  const mirror = look.scene === 'mirror';
+/** Without a look it is an empty tank, for scenes that do not simulate one. */
+export function createTank(look: SwimLook | null): TankState {
+  const mirror = look?.scene === 'mirror';
   return {
     time: 0,
-    random: Math.round(look.seed * 1000),
+    random: Math.round((look?.seed ?? 1) * 1000),
     pulse: 0,
     pellets: [],
     bubbles: [],
@@ -44,17 +45,17 @@ export function createTank(look: BettaLook): TankState {
     cursorAge: 99,
     hold: false,
     nextTurn: 16,
-    fish: { x: mirror ? -0.75 : 0, y: 0, vx: 0, vy: 0, turn: look.facing, dir: look.facing, flare: 0.35, phase: 0, size: 0.5 },
+    fish: { x: mirror ? -0.75 : 0, y: 0, vx: 0, vy: 0, turn: look?.facing ?? 1, dir: look?.facing ?? 1, flare: 0.35, phase: 0, size: 0.5 },
   };
 }
 
 /** Body half length that lets the open tail fit in the frame. */
-export function fishSize(look: BettaLook, aspect: number): number {
+export function fishSize(look: SwimLook, aspect: number): number {
   if (look.scene === 'mirror') return Math.min(0.56, aspect * (aspect < 1 ? 0.25 : 0.27));
   return Math.min(0.68, aspect * (aspect < 1 ? 0.44 : 0.31));
 }
 
-export function step(s: TankState, look: BettaLook, dt: number, aspect: number): void {
+export function step(s: TankState, look: SwimLook, dt: number, aspect: number): void {
   const f = s.fish;
   const mirror = look.scene === 'mirror';
   s.time += dt;
@@ -135,7 +136,7 @@ export function ripple(s: TankState, [x, y]: Point): void {
   s.ripples = [{ x, y, age: 0 }, ...s.ripples].slice(0, 4);
 }
 
-export function feed(s: TankState, look: BettaLook, [x, y]: Point): void {
+export function feed(s: TankState, look: SwimLook, [x, y]: Point): void {
   ripple(s, [x, y]);
   // In the mirror scene only the real fish, on the left, can eat.
   const px = look.scene === 'mirror' ? Math.min(-0.08, -Math.abs(x)) : x;
@@ -197,7 +198,7 @@ interface FinOptions {
 }
 
 /** Part ids match the fragment shader: 0 body, 1-5 fins, 9 eye, 10 gill. */
-export function buildFish(mesh: Mesh, s: TankState, look: BettaLook, reflected: boolean): void {
+export function buildFish(mesh: Mesh, s: TankState, look: SwimLook, reflected: boolean): void {
   const fish = s.fish;
   const t = s.time;
   const { size, flare, phase } = fish;

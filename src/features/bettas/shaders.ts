@@ -119,3 +119,81 @@ void main(){
  vec2 vg=q-.5;o*=1.-dot(vg,vg)*.55;
  gl_FragColor=vec4(o,1.);
 }`;
+
+// --- Veil bettas: ink on light paper ------------------------------------------
+
+/** Pale water with soft light. `turn` goes round a circle, so it loops cleanly. Alpha 0 means "no fish here". */
+export const PAPER = HEAD + NOISE + `
+varying vec2 q;uniform float asp;uniform vec2 turn;uniform vec3 top,bottom,tint;
+void main(){
+ vec2 p=(q*2.-1.)*vec2(asp,1.);
+ vec3 c=mix(bottom,top,smoothstep(-1.,1.,p.y+.25*(vn(p*.8+turn*.5)-.5)));
+ float wash=fbm(p*.75+turn*.55+3.);
+ c=mix(c,tint,smoothstep(.5,.85,wash)*.34);
+ float shaft=pow(vn(vec2((p.x+p.y*.45)*1.7+turn.x*.5,turn.y*.5+8.)),2.5);
+ c+=(1.-c)*shaft*.55*smoothstep(-1.2,1.,p.y);
+ gl_FragColor=vec4(c,0.);
+}`;
+
+export const VEIL_VERTEX = `attribute vec3 a;attribute vec3 b;attribute vec3 c;uniform float asp;varying vec3 N;varying vec2 uv;varying float part;
+void main(){N=b;uv=c.xy;part=c.z;float k=1./(1.-a.z*.34);gl_Position=vec4(a.x*k/asp,a.y*k,0.,1.);}`;
+
+/** `part`: 0 body, 1 tail, 2 tail underlayer, 3 dorsal, 4 anal, 5 ventrals, 6 pectoral, 9 eye. */
+export const VEIL = HEAD + NOISE + `
+varying vec3 N;varying vec2 uv;varying float part;
+uniform vec3 cBody,cBelly,cRoot,cMid,cEdge,cSheen;uniform float seed,gloss;
+void main(){
+ vec3 n=normalize(N);vec3 L=normalize(vec3(-.35,.8,.5));float P=floor(part+.5);vec3 c;float A=1.;
+ if(P<.5){
+  if(n.z<-.02)discard;
+  float s=uv.x,d=.5+.5*dot(n,L);
+  c=mix(cBelly,cBody,smoothstep(-.75,.35,uv.y));
+  vec2 g=vec2(s*30.,uv.y*6.);g.x+=.5*mod(floor(g.y),2.);vec2 f=fract(g)-.5;
+  float scale=smoothstep(.62,.12,length(f*vec2(1.,.9)+vec2(.18,0.))),head=smoothstep(.27,.2,s);
+  c*=(.5+.72*d)*mix(.8+.34*scale,1.,head);
+  c+=cSheen*(pow(1.-n.z,2.6)*.5+gloss*pow(max(0.,dot(n,normalize(L+vec3(0.,0.,1.)))),26.)*.55);
+  c+=cSheen*scale*(1.-head)*.13*pow(.5+.5*sin(s*21.+uv.y*5.+seed),3.);
+  c*=1.-.5*smoothstep(.016,.0,abs(s+.05*uv.y*uv.y-.24))*step(abs(uv.y),.8);
+  c=mix(c,cRoot,smoothstep(.8,1.,s)*.8);
+ }else if(P>8.5){
+  float r=length(uv);if(r>1.||n.z<.05)discard;
+  c=mix(cSheen*1.1,vec3(.02,.01,.03),smoothstep(.72,.6,r));c=mix(c,vec3(.02),smoothstep(.84,.95,r));
+  c+=smoothstep(.3,.12,length(uv-vec2(.25,.35)));
+ }else{
+  float u=uv.x,r=abs(fract(uv.y+.5)-.5),r2=abs(fract(uv.y*2.+.5)-.5);
+  float ray=max(smoothstep(.3,.05,r),smoothstep(.42,.7,u)*.75*smoothstep(.32,.06,r2));
+  float grain=vn(vec2(uv.y*.7,u*4.)+seed);
+  c=mix(cRoot,cMid,smoothstep(.04,.5,u+.12*(grain-.5)));
+  c=mix(c,cEdge,smoothstep(.6,.98,u+.22*(grain-.5)));
+  float face=abs(n.z),lit=.5+.5*dot(n*sign(n.z+1e-4),L);
+  c*=(.62+.62*lit)*(.84+.2*ray);
+  c+=cSheen*(pow(1.-face,2.2)*.34+pow(max(0.,dot(n*sign(n.z+1e-4),normalize(L+vec3(0.,0.,1.)))),18.)*.3*(.4+gloss));
+  // Thin at the tip, dense where the cloth turns edge-on.
+  A=mix(.96,.5,smoothstep(.1,1.,u))*(.76+.24*ray)*mix(1.35,1.,face);
+  if(P>1.5&&P<2.5)A*=.62;
+  if(P>5.5)A*=.5;
+  A*=smoothstep(1.,.9,u);
+ }
+ gl_FragColor=vec4(c,clamp(A,0.,1.));
+}`;
+
+/** Dark characters on light paper. The scene's alpha says how much fish is in each cell. */
+export const INK = HEAD + `
+varying vec2 q;uniform sampler2D scene,atlas;uniform vec2 res,cell;uniform float n,ramp,light;
+void main(){
+ vec2 px=q*res,id=floor(px/cell),loc=fract(px/cell),u=(id+.5)*cell/res,k=cell/res;
+ vec4 s=(texture2D(scene,u)*2.+texture2D(scene,u+k*.28)+texture2D(scene,u-k*.28)+texture2D(scene,u+k*vec2(.28,-.28))+texture2D(scene,u+k*vec2(-.28,.28)))/6.;
+ float l=dot(s.rgb,vec3(.32,.55,.13));
+ float dense=max(s.a*(.34+.7*(1.-l)),.03+.2*(1.-l)*(1.-s.a));
+ vec2 e=fract(id*vec2(.1234,.3211));e+=dot(e,e.yx+19.19);
+ float g=floor(clamp(pow(dense,.92)*ramp+(fract(e.x*e.y*97.)-.5)*(1.-s.a),0.,ramp-.01));
+ float ax=texture2D(scene,u+vec2(k.x,0.)).a-texture2D(scene,u-vec2(k.x,0.)).a,ay=(texture2D(scene,u+vec2(0.,k.y)).a-texture2D(scene,u-vec2(0.,k.y)).a)*cell.x/cell.y;
+ if(length(vec2(ax,ay))>.42&&s.a<.7){float an=mod(atan(ay,ax)+1.5708,3.14159);g=ramp+mod(floor(an/.785398+.5),4.);}
+ float ink=texture2D(atlas,vec2((g+clamp(loc.x,.02,.98))/n,loc.y)).r;
+ vec3 smooth_=texture2D(scene,q).rgb;
+ vec3 ground=mix(smooth_,vec3(1.),.1*s.a);
+ vec3 mark=mix(s.rgb*.8,s.rgb*.6,s.a);
+ vec3 o=mix(ground,mark,ink*mix(.55,1.,s.a));
+ vec2 v=q-.5;o*=1.-dot(v,v)*.16;
+ gl_FragColor=vec4(o*light,1.);
+}`;

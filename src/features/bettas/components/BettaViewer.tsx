@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { BETTAS, livePath } from '../../../data/bettas';
+import { BETTAS, isCalm, livePath } from '../../../data/bettas';
 import { track } from '../../../lib/track';
-import { BettaTank, cleanName, LOOP_SECONDS, LoopCancelled, LoopUnsupported } from '../engine';
+import { BettaTank, cleanName, LoopCancelled, loopSeconds, LoopUnsupported } from '../engine';
 
 interface Props {
   slug: string;
@@ -42,6 +42,8 @@ function nameFromHash(): string {
 
 export function BettaViewer({ slug, bare = false }: Props) {
   const betta = BETTAS.find((b) => b.slug === slug)!;
+  const calm = isCalm(betta);
+  const seconds = loopSeconds(betta.look);
   const frameRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const tankRef = useRef<BettaTank | null>(null);
@@ -118,13 +120,15 @@ export function BettaViewer({ slug, bare = false }: Props) {
       ref={canvasRef}
       role="img"
       aria-label={`${betta.name}, a live betta fish drawn with characters. ${betta.summary}`}
-      onPointerMove={onMove}
-      onPointerDown={onDown}
-      onPointerUp={onUp}
-      onPointerCancel={onUp}
-      onPointerLeave={onUp}
-      onContextMenu={(e) => e.preventDefault()}
-      className="block h-full w-full cursor-crosshair"
+      {...(calm ? {} : {
+        onPointerMove: onMove,
+        onPointerDown: onDown,
+        onPointerUp: onUp,
+        onPointerCancel: onUp,
+        onPointerLeave: onUp,
+        onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
+      })}
+      className={`block h-full w-full ${calm ? '' : 'cursor-crosshair'}`}
       style={{ touchAction: bare ? 'none' : 'pan-y' }}
     />
   );
@@ -187,12 +191,12 @@ export function BettaViewer({ slug, bare = false }: Props) {
   const recordLoop = async () => {
     if (!tankRef.current) return;
     setWorking('loop');
-    setMessage(`Recording ${LOOP_SECONDS} seconds. Keep this page open.`);
+    setMessage(`Recording ${seconds} seconds. Keep this page open.`);
     try {
       const [w, h] = FORMATS[format].loop;
       const loop = await tankRef.current.record(w, h);
       download(loop.blob, `${slug}-loop-${w}x${h}.${loop.extension}`);
-      setMessage(`Saved a ${LOOP_SECONDS} second loop: ${(loop.blob.size / 1048576).toFixed(1)} MB, ${loop.extension.toUpperCase()}.`);
+      setMessage(`Saved a ${seconds} second loop: ${(loop.blob.size / 1048576).toFixed(1)} MB, ${loop.extension.toUpperCase()}.`);
       track('betta_loop');
     } catch (e) {
       if (e instanceof LoopCancelled) setMessage('Recording stopped because you left the page. Record again.');
@@ -208,7 +212,7 @@ export function BettaViewer({ slug, bare = false }: Props) {
       <div ref={frameRef} className="aspect-[4/5] w-full overflow-hidden border-2 border-black bg-black shadow-brutal md:aspect-video">
         {canvas}
       </div>
-      <p className="mt-3 font-mono text-[12px] text-gray-400">Move to lead it. Tap to feed it. Hold to make it flare.</p>
+      <p className="mt-3 font-mono text-[12px] text-gray-400">{calm ? 'Nothing to press. Go full screen and let it swim.' : 'Move to lead it. Tap to feed it. Hold to make it flare.'}</p>
 
       <div className="mt-5 grid gap-5 lg:grid-cols-2">
         <div className="flex flex-col gap-3">

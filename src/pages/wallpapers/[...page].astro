@@ -3,7 +3,7 @@ export const prerender = true;
 import AppLayout from '../../layouts/AppLayout.astro';
 import { WallpaperService } from '../../services/wallpaperService';
 import BettaCard from '../../components/BettaCard.astro';
-import { BETTAS } from '../../data/bettas';
+import { VEILS } from '../../data/bettas';
 import { WallpapersGridContainer } from '../../components/WallpapersGridContainer';
 
 export async function getStaticPaths({ paginate }) {
@@ -34,7 +34,7 @@ const { page } = Astro.props;
         <a href="/betta-wallpapers/" class="shrink-0 font-brutal text-[11px] font-black uppercase tracking-wide text-brutal-neon-cyan hover:underline">View all →</a>
       </div>
       <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {BETTAS.map((betta) => <BettaCard betta={betta} />)}
+        {VEILS.map((betta) => <BettaCard betta={betta} />)}
       </div>
     </section>
   )}

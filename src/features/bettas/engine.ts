@@ -1,13 +1,15 @@
-import type { BettaLook } from '../../data/bettas';
-import { BACKDROP, BLUR, FISH, FISH_VERTEX, GLYPHS, QUAD_VERTEX } from './shaders';
+import type { Look, SwimLook, VeilLook } from '../../data/bettas';
+import { BACKDROP, BLUR, FISH, FISH_VERTEX, GLYPHS, INK, PAPER, QUAD_VERTEX, VEIL, VEIL_VERTEX } from './shaders';
 import { buildFish, createTank, feed, Mesh, step, STRIDE, type Point, type TankState } from './simulation';
+import { rate, VEIL_INDICES, VEIL_LOOP_SECONDS, VEIL_STRIDE, VeilPose } from './veil';
 
 const RAMP = ' .·:;~+=vcxzoaXO0%#8&@';
 const EDGES = '-/|\\';
 const STEP = 1 / 60;
-/** The recorded loop, and the part of it that dissolves back into the start. */
-export const LOOP_SECONDS = 12;
+/** Swimming bettas react, so their loop has to dissolve back into its start. Veils repeat exactly. */
+const SWIM_LOOP_SECONDS = 12;
 const DISSOLVE_SECONDS = 1.5;
+export const loopSeconds = (look: Look) => (look.scene === 'veil' ? VEIL_LOOP_SECONDS : SWIM_LOOP_SECONDS);
 const CLIP_TYPES = ['video/mp4;codecs=avc1.640033', 'video/mp4;codecs=avc1.640028', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
 
 export interface Loop {
@@ -29,7 +31,7 @@ interface Target {
 }
 interface Recording {
   steps: number;
-  ghost: TankState;
+  ghost: TankState | null;
   finish(): void;
   cancel(): void;
 }
@@ -49,11 +51,16 @@ export function daylight(hour: number): number {
 /** A betta swimming in a tank made of characters. */
 export class BettaTank {
   private canvas: HTMLCanvasElement;
-  private look: BettaLook;
+  private look: Look;
   private gl: WebGLRenderingContext;
+  /** Swimming bettas only. */
   private state: TankState;
+  /** Veil bettas only: they are a pure function of this clock. */
+  private clock = 40;
+  private poses: VeilPose[] = [];
   private mesh = new Mesh();
   private programs!: { backdrop: Program; fish: Program; blur: Program; glyphs: Program };
+  private veil!: { paper: Program; cloth: Program; ink: Program; indices: WebGLBuffer };
   private quad!: WebGLBuffer;
   private vertices!: WebGLBuffer;
   private atlas!: WebGLTexture;
@@ -75,13 +82,14 @@ export class BettaTank {
   private watcher: IntersectionObserver;
 
   /** Throws when WebGL is not available. */
-  constructor(canvas: HTMLCanvasElement, look: BettaLook) {
+  constructor(canvas: HTMLCanvasElement, look: Look) {
     const gl = canvas.getContext('webgl', { antialias: false, alpha: false });
     if (!gl) throw new Error('WebGL is not available');
     this.canvas = canvas;
     this.look = look;
     this.gl = gl;
-    this.state = createTank(look);
+    this.state = createTank(look.scene === 'veil' ? null : look);
+    if (look.scene === 'veil') this.poses = look.fish.map(() => new VeilPose());
     this.init();
     canvas.addEventListener('webglcontextlost', this.onLost);
     canvas.addEventListener('webglcontextrestored', this.onRestored);
@@ -91,7 +99,7 @@ export class BettaTank {
     this.watcher = new IntersectionObserver((entries) => { this.visible = entries[entries.length - 1].isIntersecting; });
     this.watcher.observe(canvas);
     // Start with the fish already swimming, not dropped in place.
-    for (let i = 0; i < 180; i++) step(this.state, look, STEP, this.aspect);
+    this.advance(this.state, 180);
     this.raf = requestAnimationFrame(this.tick);
   }
 
@@ -125,7 +133,7 @@ export class BettaTank {
   }
 
   feed(x: number, y: number) {
-    if (!this.recording) feed(this.state, this.look, this.toWorld(x, y));
+    if (!this.recording && this.look.scene !== 'veil') feed(this.state, this.look, this.toWorld(x, y));
   }
 
   setFlare(on: boolean) {
@@ -141,7 +149,8 @@ export class BettaTank {
     const pose = structuredClone(this.state);
     pose.cursorAge = 99;
     pose.pellets = [];
-    for (let i = 0; i < 240; i++) step(pose, this.look, STEP, width / height);
+    this.advance(pose, 240);
+    this.light = 1;
     this.paint(pose, null, 0);
     const blob = new Promise<Blob>((resolve, reject) => {
       this.canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('The image could not be created'))), 'image/png');
@@ -151,7 +160,7 @@ export class BettaTank {
   }
 
   /** Records a loop whose last moments dissolve into its first frame. */
-  record(width: number, height: number, bitrate = 16e6): Promise<Loop> {
+  record(width: number, height: number, bitrate = 12e6): Promise<Loop> {
     if (this.recording) return Promise.reject(new Error('Already recording'));
     const type = typeof MediaRecorder !== 'undefined' && 'captureStream' in this.canvas
       ? CLIP_TYPES.find((t) => MediaRecorder.isTypeSupported(t))
@@ -164,10 +173,11 @@ export class BettaTank {
       this.state.pellets = [];
       this.state.ripples = [];
       this.state.hold = false;
-      for (let i = 0; i < 240; i++) step(this.state, this.look, STEP, width / height);
+      this.advance(this.state, 240);
       // The ghost replays the lead-in, so it lands on the first recorded frame as the loop ends.
-      const ghost = structuredClone(this.state);
-      for (let i = 0; i < DISSOLVE_SECONDS * 60; i++) step(this.state, this.look, STEP, width / height);
+      const ghost = this.look.scene === 'veil' ? null : structuredClone(this.state);
+      this.advance(this.state, DISSOLVE_SECONDS * 60);
+      this.light = 1;
 
       const stream = this.canvas.captureStream(30);
       const parts: Blob[] = [];
@@ -196,6 +206,7 @@ export class BettaTank {
       };
       this.recording = { steps: 0, ghost, finish: stop, cancel: () => { cancelled = true; stop(); } };
       this.carry = 0;
+      this.clock = 0;
       this.paint(this.state, null, 0);
       recorder.start();
     });
@@ -205,6 +216,11 @@ export class BettaTank {
 
   private get aspect() {
     return this.canvas.width / this.canvas.height;
+  }
+
+  private advance(s: TankState, steps: number) {
+    if (this.look.scene === 'veil') return;
+    for (let i = 0; i < steps; i++) step(s, this.look, STEP, this.aspect);
   }
 
   private toWorld(x: number, y: number): Point {
@@ -218,24 +234,25 @@ export class BettaTank {
     this.last = now;
     const run = !!this.recording || (this.playing && this.visible);
     if (!run && !this.dirty) return;
+    const seconds = loopSeconds(this.look);
     let blend = 0;
     if (run) {
       this.carry = Math.min(this.carry + ms / 1000, 0.1);
       while (this.carry >= STEP) {
         this.carry -= STEP;
-        step(this.state, this.look, STEP, this.aspect);
+        this.clock += STEP;
+        this.advance(this.state, 1);
         const rec = this.recording;
         if (rec) {
           rec.steps++;
-          const into = rec.steps - (LOOP_SECONDS - DISSOLVE_SECONDS) * 60;
-          if (into > 0) step(rec.ghost, this.look, STEP, this.aspect);
-          if (rec.steps >= LOOP_SECONDS * 60) {
+          if (rec.ghost && rec.steps > (seconds - DISSOLVE_SECONDS) * 60) this.advance(rec.ghost, 1);
+          if (rec.steps >= seconds * 60) {
             rec.finish();
             break;
           }
         }
       }
-      if (this.recording) blend = Math.max(0, Math.min(1, (this.recording.steps / 60 - (LOOP_SECONDS - DISSOLVE_SECONDS)) / DISSOLVE_SECONDS));
+      if (this.recording) blend = Math.max(0, Math.min(1, (this.recording.steps / 60 - (seconds - DISSOLVE_SECONDS)) / DISSOLVE_SECONDS));
       else if (ms < 500) this.pace(ms);
     }
     this.dirty = false;
@@ -273,6 +290,16 @@ export class BettaTank {
       blur: this.compile(QUAD_VERTEX, BLUR),
       glyphs: this.compile(QUAD_VERTEX, GLYPHS),
     };
+    if (this.look.scene === 'veil') {
+      this.veil = {
+        paper: this.compile(QUAD_VERTEX, PAPER),
+        cloth: this.compile(VEIL_VERTEX, VEIL),
+        ink: this.compile(QUAD_VERTEX, INK),
+        indices: gl.createBuffer()!,
+      };
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.veil.indices);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, VEIL_INDICES, gl.STATIC_DRAW);
+    }
     this.quad = gl.createBuffer()!;
     gl.bindBuffer(gl.ARRAY_BUFFER, this.quad);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -293,6 +320,7 @@ export class BettaTank {
     }
     gl.bindAttribLocation(program, 0, 'a');
     gl.bindAttribLocation(program, 1, 'b');
+    gl.bindAttribLocation(program, 2, 'c');
     gl.linkProgram(program);
     if (!gl.getProgramParameter(program, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getProgramInfoLog(program) ?? 'Link failed');
     const cache = new Map<string, WebGLUniformLocation | null>();
@@ -416,12 +444,13 @@ export class BettaTank {
     gl.bindBuffer(gl.ARRAY_BUFFER, this.quad);
     gl.enableVertexAttribArray(0);
     gl.disableVertexAttribArray(1);
+    gl.disableVertexAttribArray(2);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
-  private drawMesh(s: TankState, dim: number) {
-    const { gl, mesh, look } = this;
+  private drawMesh(s: TankState, look: SwimLook, dim: number) {
+    const { gl, mesh } = this;
     const p = this.programs.fish;
     gl.useProgram(p.program);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.vertices);
@@ -444,8 +473,8 @@ export class BettaTank {
     mesh.clear();
   }
 
-  private drawScene(s: TankState, target: Target) {
-    const { gl, look, mesh } = this;
+  private drawScene(s: TankState, look: SwimLook, target: Target) {
+    const { gl, mesh } = this;
     gl.bindFramebuffer(gl.FRAMEBUFFER, target.frame);
     gl.viewport(0, 0, target.w, target.h);
     const p = this.programs.backdrop;
@@ -457,24 +486,80 @@ export class BettaTank {
     mesh.clear();
     if (look.scene === 'mirror') {
       buildFish(mesh, s, look, true);
-      this.drawMesh(s, 0.5);
+      this.drawMesh(s, look, 0.5);
       mesh.grid([[[-0.006, -1, 0, -1], [-0.006, 1, 0, 1]], [[0.006, -1, 1, -1], [0.006, 1, 1, 1]]], 50, 0.8); // edge of the glass
     }
     buildFish(mesh, s, look, false);
     for (const f of s.pellets) mesh.dot(f.x, f.y, 0.026, 40, 1);
     for (const b of s.bubbles) mesh.dot(b.x, b.y, b.r * 1.5, 41, 0.9);
-    this.drawMesh(s, 1);
+    this.drawMesh(s, look, 1);
+  }
+
+  private paintVeil(look: VeilLook) {
+    const { gl, canvas, clock, aspect } = this;
+    const { paper, cloth, ink, indices } = this.veil;
+    const scene = this.targets!.scene;
+    const loop = !!this.recording;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, scene.frame);
+    gl.viewport(0, 0, scene.w, scene.h);
+    gl.useProgram(paper.program);
+    const turn = rate(0.17, loop) * clock || (loop ? (Math.PI * 2 * clock) / VEIL_LOOP_SECONDS : 0);
+    gl.uniform1f(paper.at('asp'), aspect);
+    gl.uniform2f(paper.at('turn'), Math.cos(turn), Math.sin(turn));
+    gl.uniform3fv(paper.at('top'), rgb(look.paper[0]));
+    gl.uniform3fv(paper.at('bottom'), rgb(look.paper[1]));
+    gl.uniform3fv(paper.at('tint'), rgb(look.paper[2]));
+    this.drawQuad();
+
+    this.poses.forEach((pose, i) => pose.update(clock, look, i, aspect, loop));
+    const order = this.poses.map((_, i) => i).sort((a, b) => this.poses[a].depth - this.poses[b].depth);
+    gl.useProgram(cloth.program);
+    gl.uniform1f(cloth.at('asp'), aspect);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.vertices);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indices);
+    gl.enable(gl.BLEND);
+    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    for (const i of order) {
+      const fish = look.fish[i];
+      gl.bufferData(gl.ARRAY_BUFFER, this.poses[i].data, gl.DYNAMIC_DRAW);
+      for (let k = 0; k < 3; k++) {
+        gl.enableVertexAttribArray(k);
+        gl.vertexAttribPointer(k, 3, gl.FLOAT, false, VEIL_STRIDE * 4, k * 12);
+      }
+      const colors: Record<string, string> = { cBody: fish.body, cBelly: fish.belly, cRoot: fish.root, cMid: fish.mid, cEdge: fish.edge, cSheen: fish.sheen };
+      for (const [name, value] of Object.entries(colors)) gl.uniform3fv(cloth.at(name), rgb(value));
+      gl.uniform1f(cloth.at('seed'), look.seed + i * 7);
+      gl.uniform1f(cloth.at('gloss'), fish.gloss);
+      gl.drawElements(gl.TRIANGLES, VEIL_INDICES.length, gl.UNSIGNED_SHORT, 0);
+    }
+    gl.disable(gl.BLEND);
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.useProgram(ink.program);
+    this.bind(0, scene.texture, ink, 'scene');
+    this.bind(1, this.atlas, ink, 'atlas');
+    gl.uniform2f(ink.at('res'), canvas.width, canvas.height);
+    gl.uniform2f(ink.at('cell'), ...this.cell);
+    gl.uniform1f(ink.at('n'), this.ramp + EDGES.length);
+    gl.uniform1f(ink.at('ramp'), this.ramp);
+    gl.uniform1f(ink.at('light'), this.light);
+    this.drawQuad();
   }
 
   private paint(s: TankState, ghost: TankState | null, blend: number) {
-    const { gl, targets, canvas } = this;
+    const { gl, targets, canvas, look } = this;
     if (!targets || gl.isContextLost()) return;
+    if (look.scene === 'veil') {
+      this.paintVeil(look);
+      return;
+    }
     const { scene, blurA, blurB } = targets;
-    this.drawScene(s, scene);
+    this.drawScene(s, look, scene);
 
     const { blur, glyphs } = this.programs;
     if (ghost && blend > 0) {
-      this.drawScene(ghost, targets.ghost);
+      this.drawScene(ghost, look, targets.ghost);
       gl.bindFramebuffer(gl.FRAMEBUFFER, scene.frame);
       gl.useProgram(blur.program); // with no offset it is a plain copy
       gl.uniform2f(blur.at('d'), 0, 0);

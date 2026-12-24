@@ -4,7 +4,8 @@ import AppLayout from '../../layouts/AppLayout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import BettaCard from '../../components/BettaCard.astro';
 import { BettaViewer } from '../../features/bettas';
-import { BETTAS, bettaPath, posterPath, previewPath, sharePath, type Betta } from '../../data/bettas';
+import { VEIL_LOOP_SECONDS } from '../../features/bettas/veil';
+import { BETTAS, bettaPath, isCalm, posterPath, previewPath, sharePath, type Betta } from '../../data/bettas';
 
 export function getStaticPaths() {
   return BETTAS.map((betta) => ({ params: { slug: betta.slug }, props: { betta } }));
@@ -14,7 +15,7 @@ const { betta } = Astro.props as { betta: Betta };
 const SITE = 'https://pixelatmos.com';
 const url = `${SITE}${bettaPath(betta.slug)}`;
 const title = `${betta.name} Betta Live Wallpaper — Free | Pixelatmos`;
-const description = `${betta.summary} An animated wallpaper you can feed, sign with your name, and save in 4K.`;
+const description = `${betta.summary} ${isCalm(betta) ? 'A calm animated wallpaper to watch, draw with your name, and save in 4K.' : 'An animated wallpaper you can feed, sign with your name, and save in 4K.'}`;
 
 // Two neighbours and one more, so every page links to different siblings.
 const index = BETTAS.indexOf(betta);
@@ -44,7 +45,7 @@ const schema = {
       thumbnailUrl: [`${SITE}${posterPath(betta.slug)}`],
       contentUrl: `${SITE}${previewPath(betta.slug)}`,
       uploadDate: '2026-12-24T00:00:00-05:00',
-      duration: 'PT12S',
+      duration: `PT${isCalm(betta) ? VEIL_LOOP_SECONDS : 12}S`,
       isFamilyFriendly: true,
     },
   ],
