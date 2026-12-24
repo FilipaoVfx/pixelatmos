@@ -19,7 +19,7 @@ otherwise — files are processed in the browser and not uploaded.
 - [3D Lab](https://pixelatmos.com/3d-lab/): The full lab — SVG and text modes, per-layer sculpting of depth, material, colour and visibility.
 - [3D Text Generator](https://pixelatmos.com/3d-text-generator/): Turns a word of up to 12 characters into a 3D wordmark with a material preset; exports GLB or PNG.
 - [SVG Optimizer](https://pixelatmos.com/svg-optimizer/): Strips editor metadata, comments and excess coordinate precision without changing how the graphic looks; side-by-side preview.
-- [ASCII Lab](https://pixelatmos.com/ascii-lab/): Converts video and images into ASCII art; exports GIF, MP4 or self-contained HTML.
+- [ASCII Lab](https://pixelatmos.com/ascii-lab/): Converts short videos (MP4 or WebM) into ASCII art; exports self-contained HTML, TXT or JSON.
 - [Visual Protocol](https://pixelatmos.com/visual-protocol/): Analyses an image and returns a structured creative brief — palette, mood, composition, style cues. This is the one tool that sends your image to an AI model.
 
 ## Guides

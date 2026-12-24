@@ -28,6 +28,10 @@ describe('CSP allows what the site actually loads', () => {
     }
   });
 
+  it('lets ASCII Lab open a video the visitor picked (blob: URL)', () => {
+    expect(CSP).toMatch(/(^|; )media-src 'self' blob:(;|$)/);
+  });
+
   it('keeps the directives that cost nothing and block real attacks', () => {
     expect(CSP).toContain("object-src 'none'");
     expect(CSP).toContain("base-uri 'self'");
