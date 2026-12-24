@@ -715,7 +715,7 @@ function restage(){ // cambio de obra o de estilo, siempre a oscuras
 }
 host.ready((k,v)=>{if(k==='danza'){const m=+v?'coreografia':'improvisacion';if(m!==mode)(pend||(pend={})).danza=m}
   if(k==='estilo'){const m=+v?'clasico':'seda';if(m!==sty)(pend||(pend={})).estilo=m}
-  if(k==='titulo'){titled=!!v;if(!titled&&st.t<4)(pend||(pend={})).danza=mode}});
+  if(k==='titulo'){titled=!!v;if(!titled&&st.t<4){pend||(pend={});pend.danza||(pend.danza=mode)}}});
 function frame(now){
   requestAnimationFrame(frame);if(host.skip(now-last)){if(!host.on)last=now;return}
   const raw=now-last;last=now;if(document.hidden)return;
