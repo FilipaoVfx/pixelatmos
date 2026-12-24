@@ -1,7 +1,21 @@
-/** Planted tanks at night, each with one veil betta that swims around the wood. */
+/** Tanks at night, each with one veil betta that swims around the centerpiece. */
 import type { LivePiece } from './live-art';
 
 const SCENES: Pick<LivePiece, 'slug' | 'name' | 'summary' | 'about' | 'facts'>[] = [
+  {
+    slug: 'black-magma',
+    name: 'Black Magma',
+    summary: 'A betta patrols a white stone castle on a lava field, drawn in a single red tone with nothing but characters.',
+    about: [
+      'A castle stands on a rock in the middle of a volcanic tank. A betta circles it, passing behind the towers and out in front of the gate, close enough to read its scales, its gill and every ray of its fins.',
+      'The whole scene uses one hue, from deep red to white, and there is no picture under the letters. What you see is only characters. Choose Classic for larger ones.',
+    ],
+    facts: [
+      { label: 'Betta', value: 'Dark veiltail with white scale edges' },
+      { label: 'Layout', value: 'Castle, volcano, obsidian, lava river' },
+      { label: 'Colors', value: 'One red tone, up to white' },
+    ],
+  },
   {
     slug: 'moonlit-blossom',
     name: 'Moonlit Blossom',
@@ -21,7 +35,7 @@ const SCENES: Pick<LivePiece, 'slug' | 'name' | 'summary' | 'about' | 'facts'>[]
     name: 'Emerald Garden',
     summary: 'A crimson betta glides through a green planted tank under a moss-covered tree.',
     about: [
-      'This is the most natural of the three: grass on both sides, a mossy bonsai in the middle and green light coming down in shafts. Red against green keeps the betta easy to find wherever it goes.',
+      'This is the most natural of the set: grass on both sides, a mossy bonsai in the middle and green light coming down in shafts. Red against green keeps the betta easy to find wherever it goes.',
       'The grass bends with a slow current. Bubbles rise in two thin lines, the way they do from a real air stone.',
     ],
     facts: [
