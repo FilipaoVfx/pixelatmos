@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AuroglyphEngine, RecordingCancelled, RecordingUnsupported, type Media } from '../engine';
+import { track } from '../../../lib/track';
 import { cleanWord, MAX_WORD } from '../text';
 import { DURATION, FINAL_TIME, HEIGHT, PHASES, WIDTH } from '../timeline';
 
@@ -55,6 +56,7 @@ export function AuroglyphLab() {
   const streamRef = useRef<MediaStream | null>(null);
   const urlRef = useRef<string | null>(null);
   const mediaRef = useRef<Media | null>(null);
+  const namedRef = useRef(false);
 
   const [unsupported, setUnsupported] = useState(false);
   const [word, setWord] = useState(DEFAULT_WORD);
@@ -88,6 +90,7 @@ export function AuroglyphLab() {
       return;
     }
     engineRef.current = engine;
+    track('auroglyph_open');
     engine.onFrame = (time) => {
       PHASES.forEach((phase, i) => {
         const end = PHASES[i + 1]?.start ?? DURATION;
@@ -113,7 +116,13 @@ export function AuroglyphLab() {
   useEffect(() => {
     const clean = cleanWord(word);
     if (!clean) return;
-    const timer = setTimeout(() => engineRef.current?.setWord(clean), 250);
+    const timer = setTimeout(() => {
+      engineRef.current?.setWord(clean);
+      if (clean !== DEFAULT_WORD && !namedRef.current) {
+        namedRef.current = true; // once per visit, and never the name itself
+        track('auroglyph_name');
+      }
+    }, 250);
     return () => clearTimeout(timer);
   }, [word]);
 
@@ -156,6 +165,7 @@ export function AuroglyphLab() {
       releaseMedia();
       streamRef.current = stream;
       showMedia('camera', video);
+      track('auroglyph_camera');
     } catch (e) {
       stream?.getTracks().forEach((t) => t.stop());
       setMessage(cameraError(e));
@@ -182,6 +192,7 @@ export function AuroglyphLab() {
       releaseMedia();
       urlRef.current = url;
       showMedia('file', media);
+      track('auroglyph_file');
     } catch {
       URL.revokeObjectURL(url);
       setMessage('That file could not be opened. Try a JPG, PNG or MP4.');
@@ -200,6 +211,7 @@ export function AuroglyphLab() {
       const made = await engine.record();
       const file = new File([made.blob], `auroglyph.${made.extension}`, { type: made.blob.type });
       setClip(file);
+      track('auroglyph_record');
       setMessage(`Your clip is ready: ${(file.size / 1048576).toFixed(1)} MB, ${made.extension.toUpperCase()}.`);
     } catch (e) {
       if (e instanceof RecordingCancelled) setMessage('Recording stopped because you left the page. Record again.');
@@ -214,15 +226,24 @@ export function AuroglyphLab() {
     if (!clip) return;
     try {
       await navigator.share({ files: [clip] });
+      track('auroglyph_share');
     } catch (e) {
       if (!(e instanceof DOMException && e.name === 'AbortError')) setMessage('Sharing did not work here. Save the clip instead.');
     }
   };
 
+  const saveClip = () => {
+    if (!clip) return;
+    download(clip);
+    track('auroglyph_save_clip');
+  };
+
   const saveStill = async () => {
     try {
       const blob = await engineRef.current?.snapshot();
-      if (blob) download(new File([blob], 'auroglyph.png', { type: 'image/png' }));
+      if (!blob) return;
+      download(new File([blob], 'auroglyph.png', { type: 'image/png' }));
+      track('auroglyph_save_wallpaper');
     } catch {
       setMessage('The image could not be created. Try again.');
     }
@@ -247,7 +268,7 @@ export function AuroglyphLab() {
   const shareable = !!clip && canShare(clip);
 
   return (
-    <div className="mx-auto flex max-w-4xl flex-col items-center gap-6 md:flex-row md:items-start md:justify-center md:gap-10">
+    <div data-clarity-mask="true" className="mx-auto flex max-w-4xl flex-col items-center gap-6 md:flex-row md:items-start md:justify-center md:gap-10">
       <div className="w-full shrink-0" style={{ maxWidth: 'max(230px, 35svh)' }}>
         <canvas
           ref={canvasRef}
@@ -377,7 +398,7 @@ export function AuroglyphLab() {
                   Share clip
                 </button>
               )}
-              <button type="button" onClick={() => download(clip)} className={`${button} ${shareable ? idle : `${primary} col-span-2`}`}>
+              <button type="button" onClick={saveClip} className={`${button} ${shareable ? idle : `${primary} col-span-2`}`}>
                 Save clip
               </button>
             </div>
