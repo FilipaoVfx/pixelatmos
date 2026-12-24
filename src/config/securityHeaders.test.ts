@@ -21,6 +21,13 @@ describe('public/_headers stays in sync with securityHeaders.ts', () => {
   });
 });
 
+describe('Permissions-Policy', () => {
+  it('allows the camera on this site only and keeps the microphone off', () => {
+    expect(SECURITY_HEADERS['Permissions-Policy']).toContain('camera=(self)');
+    expect(SECURITY_HEADERS['Permissions-Policy']).toContain('microphone=()');
+  });
+});
+
 describe('CSP allows what the site actually loads', () => {
   it('keeps the existing third parties working', () => {
     for (const host of ['www.googletagmanager.com', 'clarity.ms', 'supabase.co', 'openrouter.ai', 'fonts.gstatic.com']) {

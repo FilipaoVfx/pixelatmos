@@ -21,7 +21,7 @@ const block = [
 ];
 
 const path = 'public/_headers';
-let existing = fs.readFileSync(path, 'utf8');
+let existing = fs.readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
 const start = existing.indexOf(MARKER);
 if (start !== -1) {
   const stop = existing.indexOf(END, start) + END.length;

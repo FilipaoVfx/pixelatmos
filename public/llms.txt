@@ -15,6 +15,7 @@ otherwise — files are processed in the browser and not uploaded.
 
 ## Tools
 
+- [Auroglyph](https://pixelatmos.com/auroglyph/): Turns a name, camera feed, photo or video into a colored, lit ASCII effect; records an 8 second vertical clip (MP4 or WebM) or saves a PNG. Runs entirely in the browser.
 - [SVG to 3D Converter](https://pixelatmos.com/3d-lab/svg-to-3d/): Extrudes each shape in an SVG into its own 3D layer with its own depth and material; exports GLB or PNG. Runs entirely in the browser.
 - [3D Lab](https://pixelatmos.com/3d-lab/): The full lab — SVG and text modes, per-layer sculpting of depth, material, colour and visibility.
 - [3D Text Generator](https://pixelatmos.com/3d-text-generator/): Turns a word of up to 12 characters into a 3D wordmark with a material preset; exports GLB or PNG.
@@ -43,7 +44,7 @@ otherwise — files are processed in the browser and not uploaded.
 ## Key facts
 
 - Everything on the site is free; no account is required for any tool.
-- The 3D Lab, 3D Text Generator, SVG Optimizer and ASCII Lab run fully client-side. Files never leave the user's device.
+- Auroglyph, the 3D Lab, 3D Text Generator, SVG Optimizer and ASCII Lab run fully client-side. Files never leave the user's device.
 - Visual Protocol is the sole exception: it sends the uploaded image to an AI model for analysis.
 - 3D exports are GLB (binary glTF), with each SVG layer preserved as a named node.
 - Created by FilipaoVfx (https://github.com/FilipaoVfx).
