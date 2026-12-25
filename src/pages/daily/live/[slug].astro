@@ -1,0 +1,35 @@
+---
+/** Only the piece, filling the window: the address people paste into a wallpaper app. */
+export const prerender = false;
+import { dailyPath, dailyPiece, dailyPlayerUrl } from '../../../data/daily';
+
+const piece = await dailyPiece(Astro.params.slug ?? '');
+if (!piece) return new Response(null, { status: 404, statusText: 'Not found' });
+Astro.response.headers.set('Cache-Control', 'public, max-age=60, s-maxage=3600');
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex, follow" />
+    <link rel="canonical" href={`https://pixelatmos.com${dailyPath(piece.slug)}`} />
+    <title>{piece.name} — Pixelatmos</title>
+  </head>
+  <body>
+    <iframe id="player" src={dailyPlayerUrl(piece, 30)} title={`${piece.name}. ${piece.summary}`}></iframe>
+  </body>
+</html>
+
+<script>
+  // Lively Wallpaper reports pauses to the page it opened; pass them on.
+  type Host = Window & { livelyWallpaperPlaybackChanged?: (json: string) => void };
+  const frame = document.getElementById('player') as HTMLIFrameElement;
+  (window as Host).livelyWallpaperPlaybackChanged = (json) => (frame.contentWindow as Host | null)?.livelyWallpaperPlaybackChanged?.(json);
+</script>
+
+<style is:global>
+  body { margin: 0; background: #000; overflow: hidden; }
+  #player { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
+</style>

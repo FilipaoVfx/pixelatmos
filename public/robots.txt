@@ -8,6 +8,7 @@ Disallow: /api/
 # Sitemaps
 Sitemap: https://pixelatmos.com/sitemap-index.xml
 Sitemap: https://pixelatmos.com/image-sitemap.xml
+Sitemap: https://pixelatmos.com/daily-sitemap.xml
 
 # Block known abusive scrapers only
 User-agent: Bytespider

@@ -1,0 +1,152 @@
+---
+/** One daily piece. It is noindex unless a person picked it and wrote about it (featured). */
+export const prerender = false;
+import AppLayout from '../../layouts/AppLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import FaqSection from '../../components/FaqSection.astro';
+import { HUBS } from '../../data/daily-hubs';
+import { DAILY_THEMES, dailyLivePath, dailyPath, dailyPiece, dailyPlayerUrl, recentPieces } from '../../data/daily';
+
+const piece = await dailyPiece(Astro.params.slug ?? '');
+if (!piece) return new Response(null, { status: 404, statusText: 'Not found' });
+Astro.response.headers.set('Cache-Control', 'public, max-age=60, s-maxage=3600');
+const others = (await recentPieces(piece.theme, null, 4).catch(() => [])).filter((p) => p.slug !== piece.slug).slice(0, 3);
+const SITE = 'https://pixelatmos.com';
+const url = `${SITE}${dailyPath(piece.slug)}`;
+const { seo } = piece;
+const schema = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'VisualArtwork',
+      '@id': `${url}#artwork`,
+      name: piece.name,
+      description: piece.summary,
+      url,
+      image: { '@id': `${url}#image` },
+      artform: 'Auroglyph (animated ASCII art)',
+      artMedium: 'Characters drawn in real time in a web browser',
+      genre: DAILY_THEMES[piece.theme],
+      keywords: seo.keywords.join(', '),
+      dateCreated: piece.created_at,
+      isAccessibleForFree: true,
+      license: `${SITE}/license`,
+      creator: { '@id': `${SITE}/#person` },
+      about: [{ '@type': 'Thing', name: seo.subject }, { '@id': `${SITE}/auroglyph/#term` }],
+      mentions: seo.concepts.map((_, i) => ({ '@id': `${url}#concept-${i + 1}` })),
+      additionalProperty: piece.facts.map((f) => ({ '@type': 'PropertyValue', name: f.label, value: f.value })),
+      isPartOf: { '@type': 'CollectionPage', '@id': `${SITE}/daily/#collection`, url: `${SITE}/daily/`, name: 'Daily ASCII live wallpapers' },
+    },
+    { '@type': 'ImageObject', '@id': `${url}#image`, contentUrl: piece.poster, url: piece.poster, width: 1280, height: 720, name: `${piece.name}, still picture`, caption: piece.summary, creditText: 'Pixelatmos', creator: { '@id': `${SITE}/#person` }, license: `${SITE}/license` },
+    {
+      '@type': 'DefinedTermSet',
+      '@id': `${url}#concepts`,
+      name: `Concepts behind ${piece.name}`,
+      hasDefinedTerm: seo.concepts.map((c, i) => ({ '@type': 'DefinedTerm', '@id': `${url}#concept-${i + 1}`, name: c.term, description: c.definition })),
+    },
+  ],
+};
+const live = new URL(dailyLivePath(piece.slug), Astro.site).href;
+const button = 'inline-flex min-h-[44px] items-center border-2 px-4 font-brutal text-xs font-black uppercase tracking-wide focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
+---
+
+<AppLayout title={`${seo.title} | Pixelatmos`} description={seo.description} image={piece.poster} noindex={!piece.featured_at}>
+  <script type="application/ld+json" set:html={JSON.stringify(schema).replace(/</g, '\\u003c')} />
+  <div class="mx-auto max-w-5xl">
+    <Breadcrumbs items={[{ name: 'Daily', href: '/daily/' }, { name: DAILY_THEMES[piece.theme], href: HUBS[piece.theme].path }, { name: piece.name }]} />
+    <h1 class="mb-5 mt-2 font-brutal text-2xl font-black uppercase leading-none tracking-tight text-white md:text-4xl">
+      {piece.name} <span class="block pt-2 text-base text-gray-400 md:text-xl">{piece.kind}</span>
+    </h1>
+    <div id="stage" class="relative aspect-[4/5] w-full overflow-hidden border-2 border-black bg-black shadow-brutal md:aspect-video">
+      <img src={piece.poster} alt={piece.summary} width="1280" height="720" fetchpriority="high" class="absolute inset-0 h-full w-full object-cover" />
+      <iframe src={dailyPlayerUrl(piece, 60)} title={`${piece.name}. ${piece.summary}`} tabindex="-1" class="pointer-events-none relative block h-full w-full border-0 opacity-0 transition-opacity duration-700 [@media(hover:hover)]:pointer-events-auto"></iframe>
+    </div>
+    <div class="mt-5 flex flex-wrap gap-2">
+      <button id="full" type="button" class={`${button} border-black bg-brutal-neon-cyan text-black hover:bg-white`}>Full screen</button>
+      <button id="copy" type="button" data-url={live} class={`${button} border-white/20 text-gray-200 hover:border-brutal-neon-cyan`}>Copy live wallpaper link</button>
+      <a href={piece.poster} class={`${button} border-white/20 text-gray-200 hover:border-brutal-neon-cyan`}>Open still picture</a>
+    </div>
+    <p id="note" role="status" class="mt-3 min-h-[1.5em] break-words font-mono text-[12px] leading-relaxed text-gray-300"></p>
+
+    <div class="mt-6 grid gap-10 lg:grid-cols-[3fr_2fr]">
+      <section>
+        {piece.featured_note && (
+          <div class="mb-8 border-l-4 border-brutal-neon-cyan pl-5">
+            <h2 class="mb-3 font-brutal text-xl font-black uppercase tracking-tight text-white">Why we picked it</h2>
+            {piece.featured_note.split(/\n+/).map((t) => <p class="mb-3 text-[15px] leading-relaxed text-gray-200">{t}</p>)}
+          </div>
+        )}
+        <h2 class="mb-4 font-brutal text-xl font-black uppercase tracking-tight text-white">About this piece</h2>
+        {piece.about.map((t) => <p class="mb-4 text-[15px] leading-relaxed text-gray-300">{t}</p>)}
+        <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 border-t border-white/15 pt-4 text-[14px]">
+          {piece.facts.map((f) => (<><dt class="font-semibold text-white">{f.label}</dt><dd class="text-gray-300">{f.value}</dd></>))}
+        </dl>
+      </section>
+      <section>
+        <h2 class="mb-4 font-brutal text-xl font-black uppercase tracking-tight text-white">Use it as a wallpaper</h2>
+        <p class="text-[15px] leading-relaxed text-gray-300">On Windows, copy the live link and add it in <a class="text-brutal-neon-cyan underline" href="https://apps.microsoft.com/detail/9mz65sw8n7hj" rel="noopener">Lively Wallpaper</a>, a free app. On a TV or tablet, open the link and go full screen.</p>
+        <p class="mt-4 text-[15px] leading-relaxed text-gray-300">Made by our generator, one time only. <a class="text-brutal-neon-cyan underline" href="/daily/">See today's others</a>.</p>
+      </section>
+    </div>
+
+    <section class="mt-12">
+      <h2 class="mb-4 font-brutal text-xl font-black uppercase tracking-tight text-white">Ideas behind this piece</h2>
+      <dl class="grid gap-x-10 gap-y-5 text-[15px] leading-relaxed sm:grid-cols-2">
+        {seo.concepts.map((c, i) => (<div id={`concept-${i + 1}`}><dt class="font-semibold text-white">{c.term}</dt><dd class="mt-1 text-gray-300">{c.definition}</dd></div>))}
+      </dl>
+      <p class="mt-5 text-[15px] leading-relaxed text-gray-300">
+        Read more: <a class="text-brutal-neon-cyan underline" href={HUBS[piece.theme].path}>{HUBS[piece.theme].heading.toLowerCase()}, explained</a>.
+      </p>
+    </section>
+
+    <FaqSection items={seo.faqs} heading={`Questions about ${piece.name}`} />
+
+    {others.length > 0 && (
+      <section class="mt-14">
+        <h2 class="mb-5 font-brutal text-xl font-black uppercase tracking-tight text-white">More {DAILY_THEMES[piece.theme].toLowerCase()}</h2>
+        <div class="grid gap-5 sm:grid-cols-3">
+          {others.map((p) => (
+            <a href={dailyPath(p.slug)} class="group block border-2 border-black bg-brutal-dark-bg shadow-brutal-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
+              <img src={p.poster} alt={`${p.name}: ${p.summary}`} width="1280" height="720" loading="lazy" decoding="async" class="aspect-video w-full bg-black object-cover" />
+              <p class="p-4 font-brutal text-sm font-black uppercase tracking-wide text-white">{p.name}</p>
+            </a>
+          ))}
+        </div>
+      </section>
+    )}
+  </div>
+</AppLayout>
+
+<script>
+  const stage = document.getElementById('stage')!;
+  const frame = stage.querySelector('iframe')!;
+  const note = document.getElementById('note')!;
+  const copy = document.getElementById('copy') as HTMLButtonElement;
+  type Player = Window & { listo?: boolean; livelyWallpaperPlaybackChanged?: (json: string) => void };
+  const player = () => frame.contentWindow as Player;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const pause = (stop: boolean) => player()?.livelyWallpaperPlaybackChanged?.(JSON.stringify({ IsPaused: stop }));
+  // The still stays until the player has something to show.
+  const timer = setInterval(() => {
+    if (!player()?.listo) return;
+    clearInterval(timer);
+    frame.classList.remove('opacity-0');
+    if (calm) pause(true);
+    else new IntersectionObserver(([e]) => pause(!e.isIntersecting)).observe(stage);
+  }, 200);
+  document.getElementById('full')!.addEventListener('click', async () => {
+    try {
+      await stage.requestFullscreen();
+    } catch {
+      location.href = copy.dataset.url!; // iPhone has no full screen for pages
+    }
+  });
+  copy.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(copy.dataset.url!);
+      note.textContent = 'Link copied. Paste it into Lively Wallpaper or any app that accepts a web page.';
+    } catch {
+      note.textContent = copy.dataset.url!;
+    }
+  });
+</script>
