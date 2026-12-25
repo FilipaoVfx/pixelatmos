@@ -404,6 +404,7 @@ addEventListener('keydown',e=>{const k=e.key==='ArrowRight'?1:e.key==='ArrowLeft
 let tour=0,turnT=0;const CADA=[0,120,600];
 host.ready((k,v)=>{if(k==='obra')go(OBRAS[+v]);if(k==='rotar'){tour=CADA[+v]||0;turnT=0}if(k==='estilo')style(+v?'clasico':'seda')});
 if(host.wall&&next){cur=next;next=null}else go(byHash()||cur,true);
+if(host.wall&&nsty){sty=nsty;nsty=null}
 resize();
 let rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(resize,150)});
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();setTimeout(()=>location.reload(),800)});

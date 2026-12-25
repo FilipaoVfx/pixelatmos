@@ -4,6 +4,7 @@ export const prerender = false;
 import { dailyPath, dailyPiece, dailyPlayerUrl } from '../../../data/daily';
 
 const piece = await dailyPiece(Astro.params.slug ?? '');
+const classic = Astro.url.searchParams.get('style') === 'classic';
 if (!piece) return new Response(null, { status: 404, statusText: 'Not found' });
 Astro.response.headers.set('Cache-Control', 'public, max-age=60, s-maxage=3600');
 ---
@@ -18,7 +19,7 @@ Astro.response.headers.set('Cache-Control', 'public, max-age=60, s-maxage=3600')
     <title>{piece.name} — Pixelatmos</title>
   </head>
   <body>
-    <iframe id="player" src={dailyPlayerUrl(piece, 30)} title={`${piece.name}. ${piece.summary}`}></iframe>
+    <iframe id="player" src={dailyPlayerUrl(piece, 30, classic)} title={`${piece.name}. ${piece.summary}`}></iframe>
   </body>
 </html>
 

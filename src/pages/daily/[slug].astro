@@ -5,7 +5,7 @@ import AppLayout from '../../layouts/AppLayout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import FaqSection from '../../components/FaqSection.astro';
 import { HUBS } from '../../data/daily-hubs';
-import { DAILY_THEMES, dailyLivePath, dailyPath, dailyPiece, dailyPlayerUrl, recentPieces } from '../../data/daily';
+import { DAILY_THEMES, dailyLivePath, dailyPath, dailyPiece, dailyPlayerUrl, hasStyles, recentPieces } from '../../data/daily';
 
 const piece = await dailyPiece(Astro.params.slug ?? '');
 if (!piece) return new Response(null, { status: 404, statusText: 'Not found' });
@@ -61,6 +61,14 @@ const button = 'inline-flex min-h-[44px] items-center border-2 px-4 font-brutal 
       <img src={piece.poster} alt={piece.summary} width="1280" height="720" fetchpriority="high" class="absolute inset-0 h-full w-full object-cover" />
       <iframe src={dailyPlayerUrl(piece, 60)} title={`${piece.name}. ${piece.summary}`} tabindex="-1" class="pointer-events-none relative block h-full w-full border-0 opacity-0 transition-opacity duration-700 [@media(hover:hover)]:pointer-events-auto"></iframe>
     </div>
+    {hasStyles(piece) && (
+      <div role="group" aria-label="Style" class="mt-5 flex flex-wrap items-center gap-2">
+        <span class="mr-1 font-brutal text-xs font-black uppercase tracking-wide text-white">Style</span>
+        {[['Silk', 'Fine letters over a soft image'], ['Classic', 'Large letters only']].map(([name, hint], i) => (
+          <button type="button" data-style={i} aria-pressed={i === 0 ? 'true' : 'false'} title={hint} class={`${button} border-white/20 text-gray-200 hover:border-brutal-neon-cyan aria-pressed:border-brutal-neon-cyan aria-pressed:text-white`}>{name}</button>
+        ))}
+      </div>
+    )}
     <div class="mt-5 flex flex-wrap gap-2">
       <button id="full" type="button" class={`${button} border-black bg-brutal-neon-cyan text-black hover:bg-white`}>Full screen</button>
       <button id="copy" type="button" data-url={live} class={`${button} border-white/20 text-gray-200 hover:border-brutal-neon-cyan`}>Copy live wallpaper link</button>
@@ -122,7 +130,7 @@ const button = 'inline-flex min-h-[44px] items-center border-2 px-4 font-brutal 
   const frame = stage.querySelector('iframe')!;
   const note = document.getElementById('note')!;
   const copy = document.getElementById('copy') as HTMLButtonElement;
-  type Player = Window & { listo?: boolean; livelyWallpaperPlaybackChanged?: (json: string) => void };
+  type Player = Window & { listo?: boolean; livelyPropertyListener?: (name: string, value: number) => void; livelyWallpaperPlaybackChanged?: (json: string) => void };
   const player = () => frame.contentWindow as Player;
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const pause = (stop: boolean) => player()?.livelyWallpaperPlaybackChanged?.(JSON.stringify({ IsPaused: stop }));
@@ -134,6 +142,16 @@ const button = 'inline-flex min-h-[44px] items-center border-2 px-4 font-brutal 
     if (calm) pause(true);
     else new IntersectionObserver(([e]) => pause(!e.isIntersecting)).observe(stage);
   }, 200);
+  const styles = [...document.querySelectorAll<HTMLButtonElement>('[data-style]')];
+  const base = copy.dataset.url!;
+  styles.forEach((b) => b.addEventListener('click', () => {
+    styles.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+    if (calm) pause(false); // a paused player would keep the old style on screen
+    player()?.livelyPropertyListener?.('estilo', Number(b.dataset.style));
+    if (calm) setTimeout(() => pause(true), 2500);
+    copy.dataset.url = b.dataset.style === '1' ? `${base}?style=classic` : base;
+    note.textContent = '';
+  }));
   document.getElementById('full')!.addEventListener('click', async () => {
     try {
       await stage.requestFullscreen();
