@@ -97,7 +97,7 @@ export const HUBS: Record<'all' | DailyTheme, DailyHub> = {
     heading: 'Aquarium live wallpapers',
     intro: [
       'Every piece is half fish, half garden. One long-finned betta swims around a centerpiece, such as a sunken castle, a pagoda or a shipwreck, with lanterns, amphoras, moss trees and grass around it.',
-      'The fish really passes behind the ornaments, and the plants move aside when it comes close. The layout, the light and the colors change in every tank.',
+      'Some tanks are seen from inside the water. Others stand on a table in a lit room, with cherry trees outside the window, and now and then a cat comes to watch. The fish really passes behind the ornaments, and the plants move aside when it comes close.',
     ],
     concepts: {
       heading: 'How a planted tank is composed',
