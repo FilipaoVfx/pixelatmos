@@ -45,6 +45,8 @@ export interface VeilFish {
   /** Fin length, 1 is a standard veil. */
   veil: number;
   phase: number;
+  /** Softer body and longer waves in the cloth; 1 when absent. */
+  flow?: number;
 }
 
 /** Calm veiltails on light paper. They do not react to anything. */

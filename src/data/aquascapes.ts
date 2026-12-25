@@ -5,15 +5,15 @@ const SCENES: Pick<LivePiece, 'slug' | 'name' | 'summary' | 'about' | 'facts'>[]
   {
     slug: 'still-water',
     name: 'Still Water',
-    summary: 'Someone carries a fish tank to a table. As it touches down, large letters split into fine ones and you are inside a zen aquarium.',
+    summary: 'Someone walks towards you with a fishbowl. As it touches the table, large letters split into fine ones and you are inside a sunlit aquarium.',
     about: [
-      'It begins in large characters: a person walks slowly across a room with a glass tank in their arms, and a betta is already moving inside it. When the tank meets the table, a ripple runs out from that point and every letter breaks into four smaller ones.',
-      'The camera then goes through the glass. Inside there is a zen layout with a mossy bonsai, dark stones, a stone lantern and a pearl betta with cyan fins. The tank in the room and the one you end up in are the same scene, so there is no cut. The story lasts 44 seconds and starts again.',
+      'It begins in large characters: a person walks slowly towards you with a round fishbowl in their hands, and a betta is already moving inside it. When the bowl meets the table, a ripple runs out from that point, every letter breaks into four smaller ones and daylight fills the room.',
+      'The camera then goes through the glass. Inside there is a densely planted tank with moss trees, broad leaves, dark stones, a sand path and a stone lantern, all under sunbeams. A veil betta drifts through it, its skin and fins fading from pearl to blue, violet and rose. The bowl in the room and the tank you end up in are the same scene, so there is no cut. The story lasts 44 seconds and starts again.',
     ],
     facts: [
-      { label: 'Betta', value: 'Pearl veiltail with cyan fins' },
-      { label: 'Layout', value: 'Mossy bonsai, stones, stone lantern, small school of fish' },
-      { label: 'Colors', value: 'Green, a little cyan, pearl' },
+      { label: 'Betta', value: 'Long veiltail in pearl, blue, violet and rose' },
+      { label: 'Layout', value: 'Moss trees, broad leaves, stones, sand path, stone lantern' },
+      { label: 'Colors', value: 'Fresh green, cyan, sunlight' },
     ],
   },
   {
