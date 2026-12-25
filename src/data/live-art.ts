@@ -5,6 +5,8 @@
  */
 import { AQUASCAPES } from './aquascapes';
 import { ATMOSPHERES, STONE_PIECES } from './minerals';
+import { UNDERGROUND } from './underground';
+import unlisted from './unlisted.json';
 import { BETTAS, bettaPath, livePath, posterPath, previewPath, sharePath } from './bettas';
 
 export interface PieceOption {
@@ -20,7 +22,7 @@ export interface LivePiece {
   slug: string;
   name: string;
   kind: string;
-  group: 'aquascape' | 'duet' | 'atmosphere' | 'geode' | 'stone';
+  group: 'aquascape' | 'duet' | 'atmosphere' | 'geode' | 'stone' | 'underground';
   summary: string;
   about: [string, string];
   facts: { label: string; value: string }[];
@@ -116,7 +118,10 @@ const FIRST: LivePiece[] = [
   },
 ];
 
-export const PIECES: LivePiece[] = [...AQUASCAPES, FIRST[0], ...ATMOSPHERES, ...FIRST.slice(1), ...STONE_PIECES];
+export const PIECES: LivePiece[] = [...AQUASCAPES, FIRST[0], ...ATMOSPHERES, ...FIRST.slice(1), ...STONE_PIECES, ...UNDERGROUND];
+
+/** Pieces whose pages stay out of search engines, sitemaps and structured data. */
+export const isListed = (slug: string) => !unlisted.includes(slug);
 
 export const piecePath = (slug: string) => `/live-wallpapers/${slug}/`;
 export const artPath = (slug: string, extension: 'webp' | 'jpg' | 'mp4') => `/live-art/${slug}.${extension}`;
@@ -147,6 +152,9 @@ export const LIVE_ITEMS: LiveItem[] = [
     poster: posterPath(b.slug), share: sharePath(b.slug), preview: previewPath(b.slug), dark: b.look.scene !== 'veil',
   })),
 ];
+
+/** What search engines are told about. */
+export const LISTED_ITEMS = LIVE_ITEMS.filter((i) => isListed(i.slug));
 
 /**
  * Address of a player for the options in a query string such as

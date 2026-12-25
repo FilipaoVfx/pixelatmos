@@ -1,7 +1,7 @@
 export const prerender = true;
 
 import type { APIRoute } from 'astro';
-import { LIVE_ITEMS } from '../data/live-art';
+import { LISTED_ITEMS } from '../data/live-art';
 import { WallpaperService } from '../services/wallpaperService';
 
 const SITE = 'https://pixelatmos.com';
@@ -31,7 +31,7 @@ export const GET: APIRoute = async () => {
   </url>`;
   });
 
-  const live = LIVE_ITEMS.map((b) => `  <url>
+  const live = LISTED_ITEMS.map((b) => `  <url>
     <loc>${SITE}${b.page}</loc>
     <image:image>
       <image:loc>${SITE}${b.poster}</image:loc>

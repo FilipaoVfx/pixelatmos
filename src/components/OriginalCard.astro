@@ -1,0 +1,21 @@
+---
+/** Card for one of the site's original wallpapers. Uses a light copy; the page keeps the full file. */
+import fs from 'node:fs';
+import type { Wallpaper } from '../types';
+import { wallpaperPath } from '../utils/wallpaper';
+
+const { wallpaper: w, eager = false } = Astro.props as { wallpaper: Wallpaper; eager?: boolean };
+const light = `/originals/${w.url.split('/').pop()!.replace(/\.\w+$/, '')}.webp`;
+const src = fs.existsSync(`public${light}`) ? light : w.url;
+---
+
+<a href={wallpaperPath(w)} class="group block border-2 border-black bg-brutal-dark-bg shadow-brutal-sm transition-transform hover:-translate-y-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
+  <span class="relative block aspect-video overflow-hidden bg-black">
+    <img {src} alt={w.alt_text || w.title} width="400" height="225" loading={eager ? 'eager' : 'lazy'} decoding="async" class="h-full w-full object-cover" />
+    <span class="absolute inset-0 grid place-items-center bg-black/60 opacity-0 transition-opacity group-hover:opacity-100"><span class="font-brutal text-sm font-black uppercase text-brutal-neon-cyan">View</span></span>
+  </span>
+  <span class="flex items-center justify-between gap-2 px-3 py-2.5">
+    <h3 class="truncate text-[14px] font-semibold text-white">{w.title}</h3>
+    <span class="shrink-0 text-[13px] text-gray-400">❤️ {w.likes}</span>
+  </span>
+</a>

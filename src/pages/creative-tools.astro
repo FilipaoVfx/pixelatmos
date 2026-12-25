@@ -84,6 +84,14 @@ const DETAIL: Record<string, { tagline: string; blurb: string; input: string; ou
 // Any lab without an entry here would render blank cells, so guard the join.
 const tools = LABS.filter((lab) => DETAIL[lab.href]).map((lab) => ({ ...lab, ...DETAIL[lab.href] }));
 
+// People know what they have in hand, not what a tool is called.
+const STARTS = [
+  { from: 'A word', ways: [{ result: 'Draw it with letters', tool: 'Auroglyph', href: '/auroglyph/' }, { result: 'Turn it into 3D', tool: '3D Text Generator', href: '/3d-text-generator/' }] },
+  { from: 'A photo or video', ways: [{ result: 'Rebuild it with light', tool: 'Auroglyph', href: '/auroglyph/' }, { result: 'Make a text animation', tool: 'ASCII Lab', href: '/ascii-lab/' }] },
+  { from: 'An SVG file', ways: [{ result: 'Turn it into 3D', tool: '3D Lab', href: '/3d-lab/' }, { result: 'Make it smaller', tool: 'SVG Optimizer', href: '/svg-optimizer/' }] },
+  { from: 'An image I like', ways: [{ result: 'Learn why it works', tool: 'Visual Protocol', href: '/visual-protocol/' }, { result: 'See art on my wall', tool: 'Projector Stage', href: '/projector-visuals/' }] },
+];
+
 const pillars = [
   { href: '/svg-tools/', name: 'SVG Tools', d: 'Optimize vector files, or turn them into 3D geometry.' },
   { href: '/3d-tools/', name: '3D Tools', d: 'Browser-based generators that output real GLB models.' },
@@ -150,6 +158,25 @@ const faqs = [
       Experimental visual tools for SVG, 3D and digital art — built for designers, developers and
       anyone who makes things on a screen.
     </p>
+  </section>
+
+  <section class="mb-10" aria-labelledby="start">
+    <h2 id="start" class="mb-5 font-brutal text-xl font-black uppercase tracking-tight text-white">What do you want to start with?</h2>
+    <div class="grid gap-x-6 gap-y-7 sm:grid-cols-2 lg:grid-cols-4">
+      {STARTS.map((s) => (
+        <div>
+          <h3 class="mb-3 border-l-4 border-[#ff0080] pl-3 text-[18px] font-bold text-white">{s.from}</h3>
+          <div class="grid gap-2">
+            {s.ways.map((w) => (
+              <a href={w.href} class="grid min-h-[70px] content-center gap-0.5 rounded-[3px] border-2 border-[#34344a] bg-[#181820] px-4 py-3 hover:border-brutal-neon-cyan focus-visible:outline focus-visible:outline-2 focus-visible:outline-brutal-neon-green">
+                <span class="text-[15px] font-semibold text-white">{w.result}</span>
+                <span class="text-[14px] text-gray-400">{w.tool}</span>
+              </a>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
   </section>
 
   <!-- Front-loaded definition: the most citable passage on the page. -->

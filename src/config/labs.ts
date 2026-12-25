@@ -1,7 +1,7 @@
 /**
  * Single source of truth for the Labs (interactive tools).
  *
- * Header.tsx and layout/Sidebar.astro both render this list. They draw icons
+ * The frame (TopNav, SiteFooter), the search and Header.tsx render this list. They draw icons
  * differently — the header uses lucide-react components, the sidebar inlines
  * stroke SVG — so this module carries only the data, and each component maps
  * `icon` to its own renderer.

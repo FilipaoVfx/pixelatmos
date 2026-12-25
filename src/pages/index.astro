@@ -3,9 +3,10 @@ export const prerender = true;
 import AppLayout from '../layouts/AppLayout.astro';
 import { LABS } from '../config/labs';
 import LiveCard from '../components/LiveCard.astro';
-import { LIVE_ITEMS } from '../data/live-art';
+import { LISTED_ITEMS, LIVE_ITEMS } from '../data/live-art';
 import { WallpaperService } from '../services/wallpaperService';
-import { wallpaperPath } from '../utils/wallpaper';
+import OriginalCard from '../components/OriginalCard.astro';
+import { UNDERGROUND } from '../data/underground';
 
 // Wallpapers — secondary content, kept for SEO depth + internal linking
 const allWallpapers = await WallpaperService.getAllWallpapers();
@@ -15,7 +16,7 @@ const featuredWallpapers = [
 ].slice(0, 8);
 const categories = [...new Set(allWallpapers.map((w) => w.category))].slice(0, 8);
 
-const wallpaperHref = wallpaperPath;
+const door = LIVE_ITEMS.find((i) => i.slug === 'moonlit-blossom')!;
 
 // Real social proof — aggregate totals from the gallery data (no inflated numbers).
 const totalDownloads = allWallpapers.reduce((s, w) => s + (w.downloads || 0), 0);
@@ -33,39 +34,70 @@ const stats = [
   title="Pixelatmos — Creative Tools for Designers, Developers & Digital Artists"
   description="Free browser-based creative tools: turn SVG and text into interactive 3D, convert video to ASCII art, and decode any image. Plus ASCII art live wallpapers for desktop, TV and projector."
 >
-  <!-- Compact hero — glitch headline, dense -->
-  <section class="relative mb-8 overflow-hidden border-2 border-black bg-brutal-dark-bg px-6 py-6 shadow-brutal md:px-8">
-    <div class="pointer-events-none absolute -right-16 -top-16 h-48 w-48 bg-brutal-neon-purple/20 blur-[80px]"></div>
-    <div class="relative flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-      <div>
-        <p class="mb-1.5 font-mono text-[10px] uppercase tracking-[0.3em] text-brutal-neon-purple">Welcome back, creative.</p>
-        <h1
-          class="glitch-head font-brutal text-2xl font-black uppercase leading-none text-white md:text-3xl"
-          data-text="Your creative workspace"
-        >
-          Your creative workspace
-        </h1>
-        <p class="mt-2 font-mono text-xs text-gray-400">Analyze visuals · Generate ideas · Build experiences.</p>
-      </div>
-      <div class="flex shrink-0 gap-3">
-        <a
-          href="#tools"
-          class="flex items-center gap-2 border-2 border-black bg-brutal-neon-cyan px-4 py-2.5 font-brutal text-xs font-black uppercase tracking-wide text-black shadow-brutal-sm transition-transform hover:-translate-y-0.5"
-        >
-          Explore Tools →
-        </a>
+  <!-- One live piece as the front door -->
+  <section class="hero relative mb-12 flex min-h-[440px] items-end overflow-hidden rounded-[3px] border-2 border-brutal-neon-cyan bg-black md:min-h-[min(62vh,600px)]">
+    <img src={door.poster} alt={`${door.name}: ${door.summary}`} width="1280" height="720" fetchpriority="high" class="absolute inset-0 h-full w-full object-cover" />
+    <video class="live-preview absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-500" data-src={door.preview} muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+    <div class="absolute inset-x-0 bottom-0 h-[82%] bg-gradient-to-t from-[#0d0d12] via-[#0d0d12]/80 to-transparent" aria-hidden="true"></div>
+    <div class="relative w-full p-5 md:p-8">
+      <p class="mb-2 text-[14px] text-gray-200">Welcome back, creative.</p>
+      <h1 class="glitch-head max-w-[14ch] font-brutal text-[32px] font-black uppercase leading-[1.02] tracking-tight text-white md:max-w-none md:text-[46px]" data-text="Your creative workspace">Your creative workspace</h1>
+      <p class="mt-3 text-[15px] text-gray-200">Analyze visuals · Generate ideas · Build experiences.</p>
+      <div class="mt-5 flex flex-wrap items-center gap-4">
+        <a href="/live-wallpapers/" class="grid min-h-[48px] place-items-center rounded-[3px] bg-brutal-neon-cyan px-6 text-[15px] font-bold text-[#0d0d12] shadow-[4px_4px_0_#ff0080] hover:bg-white">Explore the art</a>
+        <a href="#tools" class="grid min-h-[48px] place-items-center rounded-[3px] border-2 border-[#5a5a70] bg-[#0d0d12]/80 px-5 text-[15px] font-bold text-white hover:border-brutal-neon-cyan">Explore Tools →</a>
+        <a href={door.page} class="text-[14px] text-gray-200 underline underline-offset-4 hover:text-white">Now showing: {door.name}</a>
       </div>
     </div>
   </section>
 
-  <!-- Social proof — real aggregate totals -->
-  <section class="mb-10 grid grid-cols-2 gap-3 md:grid-cols-4">
-    {stats.map((s) => (
-      <div class="border-2 border-black bg-brutal-dark-bg px-4 py-3 text-center shadow-brutal-sm">
-        <div class="font-brutal text-2xl font-black tracking-tight text-brutal-neon-cyan md:text-3xl">{s.value}</div>
-        <div class="mt-0.5 font-mono text-[10px] uppercase tracking-wider text-gray-500">{s.label}</div>
+  <!-- Where the site comes from: the originals, and the live pieces they inspired -->
+  <section class="mb-12">
+    <div class="mb-4 flex items-end justify-between gap-4">
+      <div>
+        <h2 class="font-brutal text-xl font-black uppercase tracking-tight text-white">Featured Wallpapers</h2>
+        <p class="mt-1 text-[14px] text-gray-400">Curated tech &amp; cyberpunk collection.</p>
       </div>
-    ))}
+      <a href="/wallpapers/" class="shrink-0 text-[14px] font-semibold text-brutal-neon-cyan hover:underline">View all →</a>
+    </div>
+    {categories.length > 0 && (
+      <div class="mb-5 flex flex-wrap gap-2">
+        {categories.map((cat) => (
+          <a href={`/${cat.toLowerCase()}/`} class="grid min-h-[36px] place-items-center rounded-[3px] border-2 border-[#34344a] px-4 text-[14px] font-semibold text-gray-200 hover:border-brutal-neon-cyan hover:text-brutal-neon-cyan">{cat}</a>
+        ))}
+      </div>
+    )}
+    <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      {featuredWallpapers.map((w) => <OriginalCard wallpaper={w} />)}
+    </div>
+    <h3 class="mb-1 mt-9 font-brutal text-base font-black uppercase tracking-tight text-white">Underground: the same jokes, alive</h3>
+    <p class="mb-4 text-[14px] text-gray-400">Four new pieces that move, drawn with characters.</p>
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {UNDERGROUND.map((u) => LIVE_ITEMS.find((i) => i.slug === u.slug)!).map((i) => <LiveCard href={i.page} name={i.name} summary={i.summary} poster={i.poster} preview={i.preview} />)}
+    </div>
+  </section>
+
+  <!-- Live wallpapers -->
+  <section class="mb-12">
+    <div class="mb-5 flex items-end justify-between gap-4">
+      <div>
+        <h2 class="mb-1 font-brutal text-xl font-black uppercase tracking-tight text-white">ASCII Art Live Wallpapers</h2>
+        <p class="font-mono text-[11px] text-gray-400">Moving art made of characters, for your desktop, TV or wall.</p>
+      </div>
+      <a href="/live-wallpapers/" class="shrink-0 font-brutal text-[11px] font-black uppercase tracking-wide text-brutal-neon-cyan hover:underline">View all {LISTED_ITEMS.length} →</a>
+    </div>
+    <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {['still-water', 'romeo-and-juliet', 'labrador-aurora', 'black-orchid', 'amethyst-cavern', 'emerald-garden', 'opal-storm', 'velvet-duet', 'ember-grove']
+        .map((slug) => LIVE_ITEMS.find((i) => i.slug === slug)!)
+        .map((i) => <LiveCard href={i.page} name={i.name} summary={i.summary} poster={i.poster} preview={i.preview} />)}
+    </div>
+    <a href="/projector-visuals/" class="group mt-5 flex flex-wrap items-center justify-between gap-4 border-2 border-black bg-brutal-dark-bg p-5 shadow-brutal-sm transition-transform hover:-translate-y-1">
+      <span>
+        <span class="block font-brutal text-lg font-black uppercase tracking-tight text-white">Got a projector?</span>
+        <span class="mt-1 block text-[14px] text-gray-300">Turn a wall into an ASCII art stage. Choose a piece, fit it by the corners, leave it on.</span>
+      </span>
+      <span class="border-2 border-black bg-brutal-neon-cyan px-4 py-2.5 font-brutal text-xs font-black uppercase tracking-wide text-black">Open Projector Stage</span>
+    </a>
   </section>
 
   <!-- Tools (primary) — each with a descriptive visual preview -->
@@ -168,87 +200,16 @@ const stats = [
     </div>
   </section>
 
-  <!-- Live wallpapers -->
-  <section class="mb-12">
-    <div class="mb-5 flex items-end justify-between gap-4">
-      <div>
-        <h2 class="mb-1 font-brutal text-xl font-black uppercase tracking-tight text-white">ASCII Art Live Wallpapers</h2>
-        <p class="font-mono text-[11px] text-gray-400">Moving art made of characters, for your desktop, TV or wall.</p>
+  <!-- Social proof — real aggregate totals -->
+  <section class="mb-10 grid grid-cols-2 gap-3 md:grid-cols-4">
+    {stats.map((s) => (
+      <div class="border-2 border-black bg-brutal-dark-bg px-4 py-3 text-center shadow-brutal-sm">
+        <div class="font-brutal text-2xl font-black tracking-tight text-brutal-neon-cyan md:text-3xl">{s.value}</div>
+        <div class="mt-0.5 font-mono text-[10px] uppercase tracking-wider text-gray-500">{s.label}</div>
       </div>
-      <a href="/live-wallpapers/" class="shrink-0 font-brutal text-[11px] font-black uppercase tracking-wide text-brutal-neon-cyan hover:underline">View all {LIVE_ITEMS.length} →</a>
-    </div>
-    <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-      {['still-water', 'romeo-and-juliet', 'labrador-aurora', 'black-orchid', 'amethyst-cavern', 'emerald-garden', 'opal-storm', 'velvet-duet', 'ember-grove']
-        .map((slug) => LIVE_ITEMS.find((i) => i.slug === slug)!)
-        .map((i) => <LiveCard href={i.page} name={i.name} summary={i.summary} poster={i.poster} preview={i.preview} />)}
-    </div>
-    <a href="/projector-visuals/" class="group mt-5 flex flex-wrap items-center justify-between gap-4 border-2 border-black bg-brutal-dark-bg p-5 shadow-brutal-sm transition-transform hover:-translate-y-1">
-      <span>
-        <span class="block font-brutal text-lg font-black uppercase tracking-tight text-white">Got a projector?</span>
-        <span class="mt-1 block text-[14px] text-gray-300">Turn a wall into an ASCII art stage. Choose a piece, fit it by the corners, leave it on.</span>
-      </span>
-      <span class="border-2 border-black bg-brutal-neon-cyan px-4 py-2.5 font-brutal text-xs font-black uppercase tracking-wide text-black">Open Projector Stage</span>
-    </a>
+    ))}
   </section>
 
-  <!-- Wallpapers (secondary, SEO depth) -->
-  <section>
-    <div class="mb-4 flex items-end justify-between">
-      <div>
-        <h2 class="font-brutal text-xl font-black uppercase tracking-tight text-white">Featured Wallpapers</h2>
-        <p class="mt-1 font-mono text-[11px] text-gray-500">Curated tech &amp; cyberpunk collection.</p>
-      </div>
-      <a href="/wallpapers/" class="shrink-0 font-mono text-[11px] uppercase tracking-wide text-brutal-neon-purple hover:underline">View all →</a>
-    </div>
-
-    <!-- Category quick-links (internal linking for SEO) -->
-    {categories.length > 0 && (
-      <div class="mb-5 flex flex-wrap gap-2">
-        {categories.map((cat) => (
-          <a
-            href={`/${cat.toLowerCase()}/`}
-            class="border-2 border-white/15 px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wide text-gray-300 transition-colors hover:border-brutal-neon-cyan hover:text-brutal-neon-cyan"
-          >
-            {cat}
-          </a>
-        ))}
-      </div>
-    )}
-
-    {featuredWallpapers.length === 0 ? (
-      <div class="border-2 border-dashed border-white/15 p-10 text-center">
-        <p class="font-mono text-sm text-gray-500">No wallpapers available right now.</p>
-      </div>
-    ) : (
-      <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {featuredWallpapers.map((w, i) => (
-          <a
-            href={wallpaperHref(w)}
-            class="group overflow-hidden border-2 border-black bg-brutal-dark-bg shadow-brutal-sm transition-all hover:-translate-y-1 hover:shadow-neon-purple"
-          >
-            <div class="relative aspect-video overflow-hidden border-b-2 border-black">
-              <img
-                src={w.url}
-                alt={w.alt_text || w.title}
-                width="400"
-                height="225"
-                loading={i < 4 ? 'eager' : 'lazy'}
-                decoding={i < 4 ? 'sync' : 'async'}
-                class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-              />
-              <div class="absolute inset-0 flex items-center justify-center bg-black/60 opacity-0 transition-opacity group-hover:opacity-100">
-                <span class="font-brutal text-sm font-black uppercase tracking-widest text-brutal-neon-cyan">View</span>
-              </div>
-            </div>
-            <div class="flex items-center justify-between gap-2 px-3 py-2">
-              <h3 class="truncate font-brutal text-[11px] font-bold uppercase tracking-wide text-white">{w.title}</h3>
-              <span class="shrink-0 font-mono text-[10px] text-gray-500">❤️ {w.likes}</span>
-            </div>
-          </a>
-        ))}
-      </div>
-    )}
-  </section>
 </AppLayout>
 
 <style>

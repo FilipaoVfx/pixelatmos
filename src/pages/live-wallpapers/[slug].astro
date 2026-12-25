@@ -4,7 +4,7 @@ import AppLayout from '../../layouts/AppLayout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import LiveCard from '../../components/LiveCard.astro';
 import { PieceViewer } from '../../features/live-art/PieceViewer';
-import { artPath, LIVE_ITEMS, PIECES, piecePath, type LivePiece } from '../../data/live-art';
+import { artPath, isListed, LIVE_ITEMS, PIECES, piecePath, type LivePiece } from '../../data/live-art';
 
 export function getStaticPaths() {
   return PIECES.map((piece) => ({ params: { slug: piece.slug }, props: { piece } }));
@@ -16,7 +16,7 @@ const title = `${piece.name} — ASCII Art Live Wallpaper | Pixelatmos`;
 const description = `${piece.summary} An animated ASCII art wallpaper for desktop, TV and projector. Free.`;
 // Neighbours from the same group, so pages of a group link to each other.
 const family = PIECES.filter((p) => p.group === piece.group);
-const circle = family.length > 3 ? family : PIECES.filter((p) => p.group !== 'stone');
+const circle = family.length > 3 ? family : PIECES.filter((p) => p.group !== 'stone' && p.group !== 'underground');
 const place = circle.indexOf(piece);
 const others = [1, 2, 3].map((n) => LIVE_ITEMS.find((i) => i.slug === circle[(place + n) % circle.length].slug)!);
 const mineral = piece.group === 'atmosphere' || piece.group === 'geode' || piece.group === 'stone';
@@ -54,7 +54,7 @@ const schema = {
 };
 ---
 
-<AppLayout title={title} description={description} image={artPath(piece.slug, 'jpg')}>
+<AppLayout title={title} description={description} image={artPath(piece.slug, 'jpg')} noindex={!isListed(piece.slug)}>
   <script type="application/ld+json" set:html={JSON.stringify(schema)} />
   <div class="mx-auto max-w-5xl">
     <Breadcrumbs items={[{ name: 'Live wallpapers', href: '/live-wallpapers/' }, ...(mineral ? [{ name: 'Minerals', href: '/mineral-wallpapers/' }] : []), ...(water ? [{ name: 'Aquariums', href: '/aquarium-wallpapers/' }] : []), { name: piece.name }]} />
