@@ -5,7 +5,7 @@
  */
 import { supabase } from '../lib/supabase';
 
-export const DAILY_THEMES = { cosmos: 'Cosmos', gems: 'Gemstones', betta: 'Bettas' } as const;
+export const DAILY_THEMES = { cosmos: 'Cosmos', gems: 'Gemstones', betta: 'Aquariums' } as const;
 export type DailyTheme = keyof typeof DAILY_THEMES;
 
 export interface DailyPiece {
@@ -34,7 +34,7 @@ export interface DailyPiece {
   featured_note: string | null;
 }
 
-const PLAYERS = ['daily-cosmos', 'daily-gems', 'daily-betta'];
+const PLAYERS = ['daily-cosmos', 'daily-gems', 'daily-aquarium', 'daily-betta']; // the last one draws the first bettas
 export const DAILY_PAGE = 24;
 export const dailyPath = (slug: string) => `/daily/${slug}/`;
 export const dailyLivePath = (slug: string) => `/daily/live/${slug}/`;
