@@ -13,6 +13,9 @@ const inGroups = (...groups: string[]) => LIVE_ITEMS.filter((i) => PIECES.some((
 const featured = inGroups('aquascape', 'duet', 'atmosphere', 'geode');
 const stones = inGroups('stone');
 const underground = inGroups('underground');
+const COLLECTION: Record<string, string> = { aquascape: 'aquariums', duet: 'bettas', atmosphere: 'gems', geode: 'gems', stone: 'gems', underground: 'underground' };
+const collectionOf = (slug: string) => COLLECTION[PIECES.find((p) => p.slug === slug)?.group ?? 'duet'];
+const FILTERS = [['all', 'All'], ['aquariums', 'Aquariums'], ['bettas', 'Bettas'], ['gems', 'Gemstones'], ['underground', 'Underground']];
 const bettas = LIVE_ITEMS.filter((i) => !PIECES.some((p) => p.slug === i.slug));
 
 const faqs = [
@@ -52,8 +55,16 @@ const schema = {
       </p>
     </header>
 
-    <div class="grid gap-5 sm:grid-cols-2">
-      {featured.map((i, n) => <LiveCard href={i.page} name={i.name} summary={i.summary} poster={i.poster} preview={i.preview} eager={n < 2} />)}
+    <div id="filters" class="mb-6 flex flex-wrap items-center gap-2">
+      <div role="group" aria-label="Collection" class="flex flex-wrap gap-2">
+        {FILTERS.map(([id, name]) => <button type="button" data-show={id} aria-pressed={id === 'all' ? 'true' : 'false'}>{name}</button>)}
+      </div>
+      <a href="/daily/">New today</a>
+      <a href="/wallpapers/">Original wallpapers</a>
+    </div>
+
+    <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {featured.map((i, n) => <LiveCard group={collectionOf(i.slug)} href={i.page} name={i.name} summary={i.summary} poster={i.poster} preview={i.preview} eager={n < 2} />)}
     </div>
 
     <section class="mt-12">
@@ -62,7 +73,7 @@ const schema = {
         <a href="/wallpapers/" class="shrink-0 font-brutal text-[11px] font-black uppercase tracking-wide text-brutal-neon-cyan hover:underline">The originals →</a>
       </div>
       <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        {underground.map((i) => <LiveCard href={i.page} name={i.name} summary={i.summary} poster={i.poster} preview={i.preview} />)}
+        {underground.map((i) => <LiveCard group={collectionOf(i.slug)} href={i.page} name={i.name} summary={i.summary} poster={i.poster} preview={i.preview} />)}
       </div>
     </section>
 
@@ -72,7 +83,7 @@ const schema = {
         <a href="/mineral-wallpapers/" class="shrink-0 font-brutal text-[11px] font-black uppercase tracking-wide text-brutal-neon-cyan hover:underline">About the minerals →</a>
       </div>
       <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {stones.map((i) => <LiveCard href={i.page} name={i.name} summary={i.summary} poster={i.poster} preview={i.preview} />)}
+        {stones.map((i) => <LiveCard group={collectionOf(i.slug)} href={i.page} name={i.name} summary={i.summary} poster={i.poster} preview={i.preview} />)}
       </div>
     </section>
 
@@ -82,10 +93,34 @@ const schema = {
         <a href="/betta-wallpapers/" class="shrink-0 font-brutal text-[11px] font-black uppercase tracking-wide text-brutal-neon-cyan hover:underline">About the bettas →</a>
       </div>
       <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {bettas.map((i) => <LiveCard href={i.page} name={i.name} summary={i.summary} poster={i.poster} preview={i.preview} />)}
+        {bettas.map((i) => <LiveCard group={collectionOf(i.slug)} href={i.page} name={i.name} summary={i.summary} poster={i.poster} preview={i.preview} />)}
       </div>
     </section>
 
     <FaqSection items={faqs} />
   </div>
 </AppLayout>
+
+<style>
+  #filters button, #filters a { display: inline-flex; align-items: center; min-height: 42px; padding: 0 16px; border: 2px solid #34344a; border-radius: 3px; background: #181820; font-size: 15px; font-weight: 600; color: #f2f5f4; text-decoration: none; cursor: pointer; }
+  #filters a { border-style: dashed; background: none; }
+  #filters button:hover, #filters a:hover { border-color: #00fff9; }
+  #filters button[aria-pressed='true'] { border-color: #00fff9; background: #003d3f; color: #00fff9; }
+  #filters :focus-visible { outline: 3px solid #39ff14; outline-offset: 2px; }
+</style>
+
+<script>
+  // The whole catalog is already in the page; the filters only hide cards.
+  const cards = [...document.querySelectorAll<HTMLElement>('[data-collection]')];
+  const buttons = [...document.querySelectorAll<HTMLButtonElement>('#filters button')];
+  const show = (id: string) => {
+    if (!buttons.some((b) => b.dataset.show === id)) id = 'all';
+    for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.show === id));
+    for (const c of cards) c.hidden = id !== 'all' && c.dataset.collection !== id;
+    for (const s of new Set(cards.map((c) => c.closest('section')))) if (s) s.hidden = ![...s.querySelectorAll<HTMLElement>('[data-collection]')].some((c) => !c.hidden);
+    history.replaceState(null, '', id === 'all' ? location.pathname : `#${id}`);
+  };
+  buttons.forEach((b) => b.addEventListener('click', () => show(b.dataset.show!)));
+  if (location.hash) show(location.hash.slice(1));
+  addEventListener('hashchange', () => show(location.hash.slice(1)));
+</script>

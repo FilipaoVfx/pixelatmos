@@ -3,6 +3,8 @@ import { artPath, PIECES, playerUrl } from '../../data/live-art';
 import { livePath } from '../../data/bettas';
 import { pulse } from '../../lib/pulse';
 import { track } from '../../lib/track';
+import { Choice } from '../../components/tool/controls';
+import { FORMATS, UsePiece, type Format } from './UsePiece';
 
 /** What the players in public/players/ expose; the same calls Lively Wallpaper makes. */
 interface Player extends Window {
@@ -10,21 +12,10 @@ interface Player extends Window {
   livelyWallpaperPlaybackChanged?: (json: string) => void;
 }
 
-const FORMATS = {
-  desktop: { label: 'Desktop', still: [3840, 2160], clip: [1920, 1080] },
-  phone: { label: 'Phone', still: [1440, 3120], clip: [1080, 1920] },
-} as const;
-type Format = keyof typeof FORMATS;
 const CLIP_SECONDS = 20;
 const CLIP_TYPES = ['video/mp4;codecs=avc1.640033', 'video/mp4;codecs=avc1.640028', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
 /** Resizing restarts the water and the light, so they need time to build up again. */
 const SETTLE_MS = 6000;
-
-const button =
-  'min-h-[44px] touch-manipulation border-2 px-3 py-2 font-brutal text-xs font-black uppercase tracking-wide transition-colors disabled:cursor-default disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
-const idle = 'border-white/20 text-gray-200 hover:border-brutal-neon-cyan';
-const active = 'border-brutal-neon-cyan bg-brutal-neon-cyan/15 text-white';
-const primary = 'border-black bg-brutal-neon-cyan text-black shadow-brutal-sm hover:bg-white';
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -62,7 +53,6 @@ export function PieceViewer({ slug }: { slug: string }) {
   const frameRef = useRef<HTMLIFrameElement>(null);
   const [supported, setSupported] = useState(true);
   const [choice, setChoice] = useState<Record<string, number>>({});
-  const [format, setFormat] = useState<Format>('desktop');
   const [playing, setPlaying] = useState(true);
   const [working, setWorking] = useState<'still' | 'clip' | null>(null);
   const [message, setMessage] = useState('');
@@ -80,7 +70,6 @@ export function PieceViewer({ slug }: { slug: string }) {
       setSupported(false);
       return;
     }
-    if (window.matchMedia('(orientation: portrait)').matches) setFormat('phone');
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       const timer = setTimeout(() => setPlaying(false), 2500); // long enough to show a picture
       return () => clearTimeout(timer);
@@ -162,7 +151,7 @@ export function PieceViewer({ slug }: { slug: string }) {
     }
   };
 
-  const saveStill = async () => {
+  const saveStill = async (format: Format) => {
     setWorking('still');
     setMessage('Preparing the picture. This takes a few seconds.');
     try {
@@ -179,7 +168,7 @@ export function PieceViewer({ slug }: { slug: string }) {
     }
   };
 
-  const recordClip = async () => {
+  const recordClip = async (format: Format) => {
     const type = typeof MediaRecorder === 'undefined' ? undefined : CLIP_TYPES.find((t) => MediaRecorder.isTypeSupported(t));
     if (!type) {
       setMessage('This browser cannot record video. Try Chrome, Edge or a recent Safari.');
@@ -217,47 +206,20 @@ export function PieceViewer({ slug }: { slug: string }) {
     }
   };
 
-  const busy = !!working;
   return (
     <div>
-      <div ref={boxRef} className="aspect-[4/5] w-full overflow-hidden border-2 border-black bg-black shadow-brutal md:aspect-video">
+      <div ref={boxRef} className="aspect-[4/5] w-full overflow-hidden rounded-[3px] border-2 border-[#34344a] bg-black md:aspect-auto md:h-[clamp(380px,64vh,740px)]">
         <iframe ref={frameRef} src={src} title={`${piece.name}. ${piece.summary}`} tabIndex={-1} className={`block h-full w-full max-w-none border-0 ${piece.pointer ? 'pointer-events-none [@media(hover:hover)]:pointer-events-auto' : 'pointer-events-none'}`} />
       </div>
-      <p className="mt-3 font-mono text-[12px] text-gray-400">{piece.pointer ? 'On a computer, move your pointer to turn the light.' : 'Nothing to press. Go full screen and let it play.'}</p>
-
-      <div className="mt-5 grid gap-5 lg:grid-cols-2">
-        <div className="flex flex-col gap-4">
-          {piece.options.map((o) => (
-            <div key={o.key} role="group" aria-label={o.label}>
-              <p className="mb-2 font-brutal text-xs font-black uppercase tracking-wide text-white">{o.label}</p>
-              <div className="grid grid-cols-2 gap-2">
-                {o.values.map((v, i) => (
-                  <button key={v.id} type="button" disabled={busy} aria-pressed={(choice[o.key] ?? 0) === i} onClick={() => choose(o.key, o.player, i)} className={`${button} ${(choice[o.key] ?? 0) === i ? active : idle}`}>
-                    {v.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-        <div className="flex flex-col gap-2">
-          <div className="grid grid-cols-2 gap-2">
-            <button type="button" onClick={fullscreen} disabled={busy} className={`${button} ${primary}`}>Full screen</button>
-            <button type="button" onClick={() => setPlaying(!playing)} disabled={busy} className={`${button} ${idle}`}>{playing ? 'Pause' : 'Play'}</button>
-          </div>
-          <button type="button" onClick={copyLink} disabled={busy} className={`${button} ${idle}`}>Copy live wallpaper link</button>
-          <div className="grid grid-cols-2 gap-2" role="group" aria-label="Download size">
-            {(Object.keys(FORMATS) as Format[]).map((key) => (
-              <button key={key} type="button" aria-pressed={format === key} disabled={busy} onClick={() => setFormat(key)} className={`${button} ${format === key ? active : idle}`}>{FORMATS[key].label}</button>
-            ))}
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <button type="button" onClick={saveStill} disabled={busy} className={`${button} ${idle}`}>{working === 'still' ? 'Saving…' : 'Save picture'}</button>
-            <button type="button" onClick={recordClip} disabled={busy} className={`${button} ${idle}`}>{working === 'clip' ? 'Recording…' : 'Record clip'}</button>
-          </div>
-        </div>
-      </div>
-      <p role="status" className="mt-3 min-h-[1.5em] break-words font-mono text-[12px] leading-relaxed text-gray-300">{message}</p>
+      <UsePiece
+        slug={slug} busy={!!working} playing={playing} seconds={CLIP_SECONDS} message={message}
+        hint={piece.pointer ? 'On a computer, move your pointer to turn the light.' : 'Nothing to press. Go full screen and let it play.'}
+        onPlay={() => setPlaying(!playing)} onFull={fullscreen} onCopy={copyLink} onStill={saveStill} onClip={recordClip}
+      >
+        {piece.options.map((o) => (
+          <Choice key={o.key} label={o.label} value={choice[o.key] ?? 0} disabled={!!working} options={o.values.map((v, i) => ({ id: i, name: v.label }))} onChange={(i) => choose(o.key, o.player, i)} />
+        ))}
+      </UsePiece>
     </div>
   );
 }

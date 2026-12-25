@@ -124,6 +124,8 @@ export const PIECES: LivePiece[] = [...AQUASCAPES, FIRST[0], ...ATMOSPHERES, ...
 export const isListed = (slug: string) => !unlisted.includes(slug);
 
 export const piecePath = (slug: string) => `/live-wallpapers/${slug}/`;
+/** Projector Stage with this piece already chosen. */
+export const stagePath = (slug: string) => `/projector-visuals/?piece=${slug}`;
 export const artPath = (slug: string, extension: 'webp' | 'jpg' | 'mp4') => `/live-art/${slug}.${extension}`;
 
 export interface LiveItem {

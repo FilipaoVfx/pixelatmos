@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { BETTAS, isCalm, livePath } from '../../../data/bettas';
 import { track } from '../../../lib/track';
+import { WordField } from '../../../components/tool/controls';
+import { FORMATS, UsePiece, type Format } from '../../live-art/UsePiece';
 import { BettaTank, cleanName, LoopCancelled, loopSeconds, LoopUnsupported } from '../engine';
 
 interface Props {
@@ -9,19 +11,7 @@ interface Props {
   bare?: boolean;
 }
 
-const FORMATS = {
-  desktop: { label: 'Desktop', still: [3840, 2160], loop: [1920, 1080] },
-  phone: { label: 'Phone', still: [1440, 3120], loop: [1080, 1920] },
-} as const;
-type Format = keyof typeof FORMATS;
-
 const HOLD_MS = 240;
-
-const button =
-  'min-h-[44px] touch-manipulation border-2 px-3 py-2 font-brutal text-xs font-black uppercase tracking-wide transition-colors disabled:cursor-default disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
-const idle = 'border-white/20 text-gray-200 hover:border-brutal-neon-cyan';
-const active = 'border-brutal-neon-cyan bg-brutal-neon-cyan/15 text-white';
-const primary = 'border-black bg-brutal-neon-cyan text-black shadow-brutal-sm hover:bg-white';
 
 function download(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob);
@@ -52,7 +42,6 @@ export function BettaViewer({ slug, bare = false }: Props) {
 
   const [unsupported, setUnsupported] = useState(false);
   const [name, setName] = useState('');
-  const [format, setFormat] = useState<Format>('desktop');
   const [playing, setPlaying] = useState(true);
   const [working, setWorking] = useState<'loop' | 'still' | null>(null);
   const [message, setMessage] = useState('');
@@ -70,7 +59,6 @@ export function BettaViewer({ slug, bare = false }: Props) {
     tankRef.current = tank;
     const initial = nameFromHash();
     if (initial) setName(initial);
-    if (window.matchMedia('(orientation: portrait)').matches) setFormat('phone');
     // On the live page the visitor has asked for motion by opening it as a wallpaper.
     if (!bare && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       tank.setPlaying(false);
@@ -173,7 +161,7 @@ export function BettaViewer({ slug, bare = false }: Props) {
     }
   };
 
-  const saveStill = async () => {
+  const saveStill = async (format: Format) => {
     if (!tankRef.current) return;
     setWorking('still');
     try {
@@ -188,12 +176,12 @@ export function BettaViewer({ slug, bare = false }: Props) {
     }
   };
 
-  const recordLoop = async () => {
+  const recordLoop = async (format: Format) => {
     if (!tankRef.current) return;
     setWorking('loop');
     setMessage(`Recording ${seconds} seconds. Keep this page open.`);
     try {
-      const [w, h] = FORMATS[format].loop;
+      const [w, h] = FORMATS[format].clip;
       const loop = await tankRef.current.record(w, h);
       download(loop.blob, `${slug}-loop-${w}x${h}.${loop.extension}`);
       setMessage(`Saved a ${seconds} second loop: ${(loop.blob.size / 1048576).toFixed(1)} MB, ${loop.extension.toUpperCase()}.`);
@@ -209,49 +197,19 @@ export function BettaViewer({ slug, bare = false }: Props) {
 
   return (
     <div data-clarity-mask="true">
-      <div ref={frameRef} className="aspect-[4/5] w-full overflow-hidden border-2 border-black bg-black shadow-brutal md:aspect-video">
+      <div ref={frameRef} className="aspect-[4/5] w-full overflow-hidden rounded-[3px] border-2 border-[#34344a] bg-black md:aspect-auto md:h-[clamp(380px,64vh,740px)]">
         {canvas}
       </div>
-      <p className="mt-3 font-mono text-[12px] text-gray-400">{calm ? 'Nothing to press. Go full screen and let it swim.' : 'Move to lead it. Tap to feed it. Hold to make it flare.'}</p>
-
-      <div className="mt-5 grid gap-5 lg:grid-cols-2">
-        <div className="flex flex-col gap-3">
-          <label htmlFor="betta-name" className="grid gap-2 font-brutal text-xs font-black uppercase tracking-wide text-white">
-            Draw it with your name
-            <input
-              id="betta-name"
-              type="text"
-              value={name}
-              maxLength={14}
-              placeholder="YOUR NAME"
-              autoComplete="off"
-              spellCheck={false}
-              disabled={!!working}
-              onChange={(e) => setName(e.target.value)}
-              className="w-full border-[3px] border-brutal-neon-cyan bg-brutal-dark-deeper px-3 py-3 font-brutal text-lg font-black uppercase text-white outline-none placeholder:text-gray-600 focus-visible:border-white"
-            />
-          </label>
-          <div className="grid grid-cols-2 gap-2">
-            <button type="button" onClick={fullscreen} disabled={!!working} className={`${button} ${primary}`}>Full screen</button>
-            <button type="button" onClick={togglePlay} disabled={!!working} className={`${button} ${idle}`}>{playing ? 'Pause' : 'Play'}</button>
-          </div>
+      <UsePiece
+        slug={slug} busy={!!working} playing={playing} seconds={seconds} message={message}
+        hint={calm ? 'Nothing to press. Go full screen and let it swim.' : 'Move to lead it. Tap to feed it. Hold to make it flare.'}
+        onPlay={togglePlay} onFull={fullscreen} onCopy={copyLink} onStill={saveStill} onClip={recordLoop}
+      >
+        <div className="grid w-full gap-2 md:w-[280px]">
+          <span className="text-[15px] font-medium text-white">Draw it with your name</span>
+          <WordField label="Your name" value={name} max={14} disabled={!!working} onChange={setName} />
         </div>
-        <div className="flex flex-col gap-3">
-          <button type="button" onClick={copyLink} disabled={!!working} className={`${button} ${idle}`}>Copy live wallpaper link</button>
-          <div className="grid grid-cols-2 gap-2" role="group" aria-label="Download size">
-            {(Object.keys(FORMATS) as Format[]).map((key) => (
-              <button key={key} type="button" aria-pressed={format === key} disabled={!!working} onClick={() => setFormat(key)} className={`${button} ${format === key ? active : idle}`}>
-                {FORMATS[key].label}
-              </button>
-            ))}
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <button type="button" onClick={saveStill} disabled={!!working} className={`${button} ${idle}`}>{working === 'still' ? 'Saving…' : 'Save picture'}</button>
-            <button type="button" onClick={recordLoop} disabled={!!working} className={`${button} ${idle}`}>{working === 'loop' ? 'Recording…' : 'Record loop'}</button>
-          </div>
-        </div>
-      </div>
-      <p role="status" className="mt-3 min-h-[1.5em] break-words font-mono text-[12px] leading-relaxed text-gray-300">{message}</p>
+      </UsePiece>
     </div>
   );
 }
