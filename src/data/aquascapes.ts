@@ -3,6 +3,20 @@ import type { LivePiece } from './live-art';
 
 const SCENES: Pick<LivePiece, 'slug' | 'name' | 'summary' | 'about' | 'facts'>[] = [
   {
+    slug: 'still-water',
+    name: 'Still Water',
+    summary: 'Someone carries a fish tank to a table. As it touches down, large letters split into fine ones and you are inside a zen aquarium.',
+    about: [
+      'It begins in large characters: a person walks slowly across a room with a glass tank in their arms, and a betta is already moving inside it. When the tank meets the table, a ripple runs out from that point and every letter breaks into four smaller ones.',
+      'The camera then goes through the glass. Inside there is a zen layout with a mossy bonsai, dark stones, a stone lantern and a pearl betta with cyan fins. The tank in the room and the one you end up in are the same scene, so there is no cut. The story lasts 44 seconds and starts again.',
+    ],
+    facts: [
+      { label: 'Betta', value: 'Pearl veiltail with cyan fins' },
+      { label: 'Layout', value: 'Mossy bonsai, stones, stone lantern, small school of fish' },
+      { label: 'Colors', value: 'Green, a little cyan, pearl' },
+    ],
+  },
+  {
     slug: 'black-magma',
     name: 'Black Magma',
     summary: 'A betta patrols a white stone castle on a lava field, drawn in a single red tone with nothing but characters.',
@@ -65,5 +79,6 @@ export const AQUASCAPES: LivePiece[] = SCENES.map((s) => ({
   kind: 'Aquascape',
   group: 'aquascape',
   player: { file: 'aquascapes.html', work: s.slug },
-  options: [{ key: 'style', label: 'Style', player: 'estilo', values: [{ id: 'silk', label: 'Silk' }, { id: 'classic', label: 'Classic' }] }],
+  // Still Water moves between both styles by itself
+  options: s.slug === 'still-water' ? [] : [{ key: 'style', label: 'Style', player: 'estilo', values: [{ id: 'silk', label: 'Silk' }, { id: 'classic', label: 'Classic' }] }],
 }));
