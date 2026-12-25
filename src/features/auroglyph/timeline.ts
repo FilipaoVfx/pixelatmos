@@ -34,19 +34,35 @@ export function columnsAt(t: number): number {
   return STEPS[Math.min(STEPS.length - 1, 1 + Math.floor((t - 2.8) / 0.49))];
 }
 
+/** Characters across a frame of any width, for letters of one size. */
+export const LETTERS = { large: 60, medium: 90, small: 120 } as const;
+export type Letters = keyof typeof LETTERS;
+export const columnsFor = (letters: Letters, width: number) => Math.round((LETTERS[letters] * width) / WIDTH);
+
+/** A whole video starts as it is and turns into characters in just over a second. */
+export const REVEAL = 1.3;
+export const revealAt = (t: number) => (t >= REVEAL ? 1.6 : -0.05 + 1.6 * ease(t / REVEAL));
+
+/** The largest frame with the picture's own shape: at most 1920 on one side and 1080 on the other. */
+export function frameFor(w: number, h: number): [number, number] {
+  const k = Math.min(1920 / Math.max(w, h), 1080 / Math.min(w, h));
+  return [Math.max(2, Math.round((w * k) / 2) * 2), Math.max(2, Math.round((h * k) / 2) * 2)];
+}
+
 /** How many characters are really on screen at time t. */
 export function symbolsAt(t: number): number {
-  const cols = columnsAt(t);
-  const cw = WIDTH / cols;
+  return symbols(columnsAt(t), sweepAt(t), WIDTH, HEIGHT);
+}
+export function symbols(cols: number, sweep: number, width: number, height: number): number {
+  const cw = width / cols;
   const ch = cw * CELL_RATIO;
-  const rows = Math.ceil(HEIGHT / ch - 1e-6);
-  const sweep = sweepAt(t);
+  const rows = Math.ceil(height / ch - 1e-6);
   if (sweep > 1.55) return cols * rows;
   if (sweep < 0) return 0;
   let n = 0;
   for (let y = 0; y < rows; y++) {
     for (let x = 0; x < cols; x++) {
-      if (((y + 0.5) * ch) / HEIGHT + (((x + 0.5) * cw) / WIDTH) * 0.25 < sweep) n++;
+      if (((y + 0.5) * ch) / height + (((x + 0.5) * cw) / width) * 0.25 < sweep) n++;
     }
   }
   return n;

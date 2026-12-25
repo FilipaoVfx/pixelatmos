@@ -68,12 +68,12 @@ void main(){
 /** The effect itself. */
 export const GLYPH = `#version 300 es
 precision highp float; in vec2 v; out vec4 o;
-uniform sampler2D S,A,O; uniform float C,F,N,T,R,Q,Y; uniform vec2 V; uniform int K; uniform bool W;
+uniform sampler2D S,A,O; uniform float C,F,N,T,R,Q,Y,E; uniform vec2 V,U; uniform int K; uniform bool W;
 float lum(vec3 c){return dot(c,vec3(.299,.587,.114));}
 float rnd(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 vec3 heat(float x){return clamp(vec3(x*2.6-.7,x*2.4-1.25,.55*sin(x*5.)+max(0.,x*4.-3.1)),0.,1.);}
 void main(){
-  vec2 px=vec2(v.x,1.-v.y)*vec2(1080,1920); float w=1080./C; vec2 s=vec2(w,w*5./3.),id=floor(px/s),f=fract(px/s),d=s/vec2(1080,1920);
+  vec2 px=vec2(v.x,1.-v.y)*U; float w=U.x/C; vec2 s=vec2(w,w*5./3.),id=floor(px/s),f=fract(px/s),d=s/U;
   vec2 c=(id+.5)*d; float at=c.y+c.x*.25; c.y=1.-c.y; float lod=max(log2(w/R),0.);
   vec3 raw=textureLod(S,v,0.).rgb; vec4 cell=textureLod(S,c,lod); vec3 src=cell.rgb; float m=cell.a;
   float e=clamp((lum(src)-V.x)/(V.y-V.x),0.,1.),l=pow(clamp(e*1.25-.02,0.,1.),.75);
@@ -94,6 +94,6 @@ void main(){
   if(K==0) r+=(glow*glow*.2+src*.13)*air; else if(K==1) r+=vec3(1.,.5,.08)*lum(glow)*.14*air; else if(K==2) r+=heat(.2+.85*lum(glow))*.14*air;
   r=mix(r,K==3?vec3(1.,.3,.64)*(.4+.6*g):vec3(.55,1.,.98)*(g+.12),near*.85);
   r=at<F?r:raw;
-  vec2 q=vec2(px.x/1080.,(px.y-Y)/240.); if(q.y>0.&&q.y<1.){vec4 b=texture(O,q); r=b.rgb+r*(1.-b.a);}
+  float z=min(1.,U.x/1080.); vec2 q=vec2((px.x-U.x*.5)/(1080.*z)+.5,(px.y-Y)/(240.*z)); if(q.y>0.&&q.y<1.&&q.x>0.&&q.x<1.){vec4 b=texture(O,q)*E; r=b.rgb+r*(1.-b.a);}
   o=vec4(r,1);
 }`;
