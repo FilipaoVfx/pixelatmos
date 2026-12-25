@@ -125,7 +125,7 @@ export function PieceViewer({ slug }: { slug: string }) {
   };
 
   const fullscreen = async () => {
-    track('live_fullscreen');
+    track('live_fullscreen', slug);
     try {
       if (!boxRef.current?.requestFullscreen) throw new Error('unavailable');
       await boxRef.current.requestFullscreen();
@@ -139,7 +139,7 @@ export function PieceViewer({ slug }: { slug: string }) {
     try {
       await navigator.clipboard.writeText(url);
       setMessage('Link copied. Paste it into Lively Wallpaper or any app that accepts a web page.');
-      track('live_copy_link');
+      track('live_copy_link', slug);
     } catch {
       setMessage(url);
     }
@@ -169,7 +169,7 @@ export function PieceViewer({ slug }: { slug: string }) {
       const real = await createImageBitmap(blob);
       download(blob, `${slug}-${real.width}x${real.height}.png`);
       setMessage(`Saved a ${real.width} × ${real.height} picture.`);
-      track('live_still');
+      track('live_still', slug);
     } catch {
       setMessage('The picture could not be created. Try again.');
     } finally {
@@ -207,7 +207,7 @@ export function PieceViewer({ slug }: { slug: string }) {
       const extension = type.includes('mp4') ? 'mp4' : 'webm';
       download(blob, `${slug}-${format}.${extension}`);
       setMessage(`Saved a ${CLIP_SECONDS} second clip: ${(blob.size / 1048576).toFixed(1)} MB, ${extension.toUpperCase()}.`);
-      track('live_clip');
+      track('live_clip', slug);
     } catch (e) {
       setMessage(e instanceof Error && e.message === 'left' ? 'Recording stopped because you left the page. Record again.' : 'Recording failed. Try again.');
     } finally {

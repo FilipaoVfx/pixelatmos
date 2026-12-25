@@ -1,7 +1,7 @@
 ---
 /**
  * Only the piece, filling the window: the address people paste into a live
- * wallpaper app. No layout, analytics or cookie banner, and kept out of search
+ * wallpaper app. No layout or cookie banner, only an anonymous count of its use, and kept out of search
  * so the full page is the one that ranks.
  *
  * Bettas read a name after the #. The other pieces read their options from the
@@ -39,6 +39,9 @@ const isBetta = BETTAS.some((b) => b.slug === item.slug);
 
 <script>
   import { PIECES, playerUrl } from '../../data/live-art';
+  import { watchPage } from '../../lib/pulse';
+
+  watchPage();
 
   const frame = document.getElementById('player') as HTMLIFrameElement | null;
   const piece = PIECES.find((p) => p.slug === frame?.dataset.slug);
