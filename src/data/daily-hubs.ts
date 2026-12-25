@@ -65,11 +65,11 @@ export const HUBS: Record<'all' | DailyTheme, DailyHub> = {
     path: '/daily/gems/',
     tab: 'Gemstones',
     title: 'Gemstone ASCII Live Wallpapers: Light in Motion | Pixelatmos',
-    description: 'Animated ASCII wallpapers of opals, star sapphires, emeralds, bismuth and more. See what each stone does with light, and why. New pieces daily, free.',
+    description: 'Animated ASCII wallpapers that follow one gemstone from the cave wall to the finished cut: emerald, ruby-red spinel, sapphire, topaz and more. New pieces daily, free.',
     heading: 'Gemstone live wallpapers',
     intro: [
-      'A stone does not move, but light does. Each piece takes a real variety, from diamond to malachite, and turns it slowly under a moving light so that its own trick shows: a star, a band, a flash of color. On a computer, the light follows your pointer.',
-      'The colors stay within the range of the real stone. The exact shape, cut and pace are generated.',
+      'Every piece tells the story of one stone. You walk through a dark cave until something glints in the wall. The rock cracks and lets it go, the crust falls away, and the facets appear one by one. Then the finished gem holds the center, alone in the light.',
+      'The variety, its color and the way it bends light follow a real stone, from amethyst to diamond. The cave, the cut and the exact shape are generated.',
     ],
     concepts: {
       heading: 'What stones do with light',
