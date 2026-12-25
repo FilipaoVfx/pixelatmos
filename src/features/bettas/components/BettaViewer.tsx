@@ -87,11 +87,11 @@ export function BettaViewer({ slug, bare = false }: Props) {
       tankRef.current?.setName(cleanName(name));
       if (!bare && name && !named.current) {
         named.current = true; // once per visit, never the name itself
-        track('betta_name');
+        track('betta_name', slug);
       }
     }, 200);
     return () => clearTimeout(timer);
-  }, [name, bare]);
+  }, [name, bare, slug]);
 
   const at = (e: React.PointerEvent) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -148,7 +148,7 @@ export function BettaViewer({ slug, bare = false }: Props) {
   };
 
   const fullscreen = async () => {
-    track('betta_fullscreen');
+    track('betta_fullscreen', slug);
     try {
       if (!frameRef.current?.requestFullscreen) throw new Error('unavailable');
       await frameRef.current.requestFullscreen();
@@ -167,7 +167,7 @@ export function BettaViewer({ slug, bare = false }: Props) {
     try {
       await navigator.clipboard.writeText(url);
       setMessage('Link copied. Paste it into Lively Wallpaper or any app that accepts a web page.');
-      track('betta_copy_link');
+      track('betta_copy_link', slug);
     } catch {
       setMessage(url);
     }
@@ -180,7 +180,7 @@ export function BettaViewer({ slug, bare = false }: Props) {
       const [w, h] = FORMATS[format].still;
       download(await tankRef.current.still(w, h), `${slug}-${w}x${h}.png`);
       setMessage(`Saved a ${w} × ${h} picture.`);
-      track('betta_still');
+      track('betta_still', slug);
     } catch {
       setMessage('The picture could not be created. Try again.');
     } finally {
@@ -197,7 +197,7 @@ export function BettaViewer({ slug, bare = false }: Props) {
       const loop = await tankRef.current.record(w, h);
       download(loop.blob, `${slug}-loop-${w}x${h}.${loop.extension}`);
       setMessage(`Saved a ${seconds} second loop: ${(loop.blob.size / 1048576).toFixed(1)} MB, ${loop.extension.toUpperCase()}.`);
-      track('betta_loop');
+      track('betta_loop', slug);
     } catch (e) {
       if (e instanceof LoopCancelled) setMessage('Recording stopped because you left the page. Record again.');
       else if (e instanceof LoopUnsupported) setMessage('This browser cannot record video. Try Chrome, Edge or a recent Safari.');

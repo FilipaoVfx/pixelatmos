@@ -24,6 +24,9 @@ Astro.response.headers.set('Cache-Control', 'public, max-age=60, s-maxage=3600')
 </html>
 
 <script>
+  import { watchPage } from '../../../lib/pulse';
+  watchPage();
+
   // Lively Wallpaper reports pauses to the page it opened; pass them on.
   type Host = Window & { livelyWallpaperPlaybackChanged?: (json: string) => void };
   const frame = document.getElementById('player') as HTMLIFrameElement;
