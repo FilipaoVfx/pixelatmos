@@ -56,14 +56,14 @@ const schema = {
 
 <AppLayout title={title} description={description} image={artPath(piece.slug, 'jpg')} noindex={!isListed(piece.slug)}>
   <script type="application/ld+json" set:html={JSON.stringify(schema)} />
-  <div class="mx-auto max-w-5xl">
+  <div class="mx-auto max-w-6xl">
     <Breadcrumbs items={[{ name: 'Live wallpapers', href: '/live-wallpapers/' }, ...(mineral ? [{ name: 'Minerals', href: '/mineral-wallpapers/' }] : []), ...(water ? [{ name: 'Aquariums', href: '/aquarium-wallpapers/' }] : []), { name: piece.name }]} />
-    <h1 class="mb-5 mt-2 font-brutal text-2xl font-black uppercase leading-none tracking-tight text-white md:text-4xl">
-      {piece.name} <span class="block pt-2 text-base text-gray-400 md:text-xl">ASCII art live wallpaper</span>
+    <h1 class="mb-4 mt-1 font-brutal text-2xl font-black uppercase leading-none tracking-tight text-white md:text-3xl">
+      {piece.name} <span class="block pt-1.5 text-[14px] text-gray-400 md:text-base">ASCII art live wallpaper</span>
     </h1>
 
     <PieceViewer slug={piece.slug} client:only="react">
-      <img slot="fallback" src={artPath(piece.slug, 'webp')} alt={`${piece.name}: ${piece.summary}`} width="1280" height="720" fetchpriority="high" class="aspect-[4/5] w-full border-2 border-black object-cover shadow-brutal md:aspect-video" />
+      <img slot="fallback" src={artPath(piece.slug, 'webp')} alt={`${piece.name}: ${piece.summary}`} width="1280" height="720" fetchpriority="high" class="aspect-[4/5] w-full rounded-[3px] border-2 border-[#34344a] object-cover md:aspect-auto md:h-[clamp(380px,64vh,740px)]" />
     </PieceViewer>
 
     <div class="mt-10 grid gap-10 lg:grid-cols-[3fr_2fr]">

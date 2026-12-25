@@ -11,13 +11,16 @@ interface Props {
   poster: string;
   preview: string;
   eager?: boolean;
+  /** Collection, for the filters in Explore. */
+  group?: string;
 }
-const { href, name, summary, poster, preview, eager = false } = Astro.props;
+const { href, name, summary, poster, preview, eager = false, group } = Astro.props;
 ---
 
 <a
   href={href}
-  class="group block border-2 border-black bg-brutal-dark-bg shadow-brutal-sm transition-transform hover:-translate-y-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+  data-collection={group}
+  class="group block [&[hidden]]:hidden border-2 border-black bg-brutal-dark-bg shadow-brutal-sm transition-transform hover:-translate-y-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
 >
   <div class="relative aspect-video overflow-hidden bg-black">
     <img src={poster} alt={`${name}: ${summary}`} width="1280" height="720" loading={eager ? 'eager' : 'lazy'} decoding="async" class="h-full w-full object-cover" />

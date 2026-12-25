@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { LIVE_ITEMS } from '../../data/live-art';
 import { track } from '../../lib/track';
+import { Choice, plain, Range, Toggle } from '../../components/tool/controls';
 import { cssMatrix, FULL, isUsable, type Quad } from './homography';
 
 const TEXT = {
   en: {
-    visual: 'Visual', change: 'Change every', never: 'Never', minutes: 'min', brightness: 'Brightness', mirror: 'Mirror', fit: 'Fit to wall', done: 'Done', reset: 'Reset corners',
+    settings: 'Stage settings', visual: 'Visual', change: 'Change every', never: 'Never', minutes: 'min', brightness: 'Brightness', mirror: 'Mirror', fit: 'Fit to wall', done: 'Done', reset: 'Reset corners',
     start: 'Start projecting', stop: 'Exit full screen', dark: 'Dark, best for projectors', light: 'Light, for bright rooms',
     hint: 'Drag each corner until the picture fits your wall. Arrow keys move the selected corner.', corners: ['Top left corner', 'Top right corner', 'Bottom right corner', 'Bottom left corner'],
   },
   es: {
-    visual: 'Visual', change: 'Cambiar cada', never: 'Nunca', minutes: 'min', brightness: 'Brillo', mirror: 'Espejo', fit: 'Ajustar a la pared', done: 'Listo', reset: 'Restaurar esquinas',
+    settings: 'Ajustes', visual: 'Visual', change: 'Cambiar cada', never: 'Nunca', minutes: 'min', brightness: 'Brillo', mirror: 'Espejo', fit: 'Ajustar a la pared', done: 'Listo', reset: 'Restaurar esquinas',
     start: 'Empezar a proyectar', stop: 'Salir de pantalla completa', dark: 'Oscuros, los mejores para proyectar', light: 'Claros, para salas con luz',
     hint: 'Arrastra cada esquina hasta que la imagen encaje en tu pared. Las flechas mueven la esquina seleccionada.', corners: ['Esquina superior izquierda', 'Esquina superior derecha', 'Esquina inferior derecha', 'Esquina inferior izquierda'],
   },
@@ -34,9 +35,6 @@ function load(): Saved {
   }
 }
 
-const control = 'min-h-[44px] border-2 border-white/25 bg-black px-3 py-2 text-[14px] text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white';
-const button = 'min-h-[44px] touch-manipulation border-2 px-4 py-2 font-brutal text-xs font-black uppercase tracking-wide transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
-
 /** Plays a live piece full screen, fits it to a wall by its corners, and can change it over time. */
 export function ProjectorStage({ lang = 'en' }: { lang?: 'en' | 'es' }) {
   const t = TEXT[lang];
@@ -55,6 +53,11 @@ export function ProjectorStage({ lang = 'en' }: { lang?: 'en' | 'es' }) {
 
   useEffect(() => {
     setSaved(load());
+    const asked = new URLSearchParams(window.location.search).get('piece');
+    if (asked && LIVE_ITEMS.some((i) => i.slug === asked)) {
+      setSlug(asked);
+      setShown(asked);
+    }
     // Projectors are happier without a second heavy page fighting for the GPU.
     const el = areaRef.current!;
     const measure = () => setSize([el.clientWidth, el.clientHeight]);
@@ -166,8 +169,8 @@ export function ProjectorStage({ lang = 'en' }: { lang?: 'en' | 'es' }) {
   const groups = [[t.dark, true], [t.light, false]] as const;
 
   return (
-    <div ref={rootRef} className={`flex flex-col bg-black ${full ? 'fixed inset-0 z-[10000] h-full w-full' : 'border-2 border-black shadow-brutal'} ${hidden ? 'cursor-none' : ''}`}>
-      <div ref={areaRef} className={`relative w-full overflow-hidden bg-black ${full ? 'min-h-0 flex-1' : 'aspect-video'}`} onPointerMove={onCornerMove} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
+    <div ref={rootRef} className={`${full ? 'fixed inset-0 z-[10000] flex h-full w-full flex-col bg-black' : 'grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]'} ${hidden ? 'cursor-none' : ''}`}>
+      <div ref={areaRef} className={`relative w-full overflow-hidden bg-black ${full ? 'min-h-0 flex-1' : 'aspect-video rounded-[3px] outline outline-2 outline-[#34344a]'}`} onPointerMove={onCornerMove} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
         <div className="absolute left-0 top-0" style={{ width: size[0], height: size[1], transformOrigin: '0 0', transform: cssMatrix(saved.quad, size[0], size[1]) }}>
           <iframe
             key={piece.slug}
@@ -196,34 +199,48 @@ export function ProjectorStage({ lang = 'en' }: { lang?: 'en' | 'es' }) {
         {fitting && <p className="pointer-events-none absolute left-1/2 top-1/2 w-max max-w-[80%] -translate-x-1/2 -translate-y-1/2 bg-black/85 px-4 py-3 text-center text-sm text-white">{t.hint}</p>}
       </div>
 
-      <div className={`flex flex-wrap items-end gap-3 bg-brutal-dark-deeper p-4 transition-opacity duration-500 ${full ? 'absolute inset-x-0 bottom-0 bg-black/85' : ''} ${hidden ? 'pointer-events-none opacity-0' : ''}`}>
-        <label className="grid min-w-0 flex-[2_1_200px] gap-1 text-[12px] text-gray-300" htmlFor="projector-visual">
-          {t.visual}
-          <select id="projector-visual" value={slug} onChange={(e) => setSlug(e.target.value)} className={`${control} w-full`}>
-            {groups.map(([label, dark]) => (
-              <optgroup key={label} label={label}>
-                {LIVE_ITEMS.filter((i) => i.dark === dark).map((i) => <option key={i.slug} value={i.slug}>{i.name}</option>)}
-              </optgroup>
-            ))}
-          </select>
-        </label>
-        <label className="grid flex-[1_1_120px] gap-1 text-[12px] text-gray-300" htmlFor="projector-every">
-          {t.change}
-          <select id="projector-every" value={every} onChange={(e) => setEvery(Number(e.target.value))} className={`${control} w-full`}>
-            {MINUTES.map((m) => <option key={m} value={m}>{m ? `${m} ${t.minutes}` : t.never}</option>)}
-          </select>
-        </label>
-        <label className="grid flex-[1_1_140px] gap-1 text-[12px] text-gray-300" htmlFor="projector-brightness">
-          {t.brightness} {saved.brightness}%
-          <input id="projector-brightness" type="range" min={20} max={100} step={5} value={saved.brightness} onChange={(e) => update({ brightness: Number(e.target.value) })} className="h-[44px] w-full accent-[#00fff9]" />
-        </label>
-        <div className="flex flex-wrap gap-2">
-          <button type="button" aria-pressed={saved.mirror} onClick={() => update({ mirror: !saved.mirror })} className={`${button} ${saved.mirror ? 'border-brutal-neon-cyan bg-brutal-neon-cyan/15 text-white' : 'border-white/25 text-gray-200 hover:border-brutal-neon-cyan'}`}>{t.mirror}</button>
-          <button type="button" aria-pressed={fitting} onClick={() => { setFitting(!fitting); if (!fitting) track('projector_fit'); }} className={`${button} ${fitting ? 'border-brutal-neon-cyan bg-brutal-neon-cyan/15 text-white' : 'border-white/25 text-gray-200 hover:border-brutal-neon-cyan'}`}>{fitting ? t.done : t.fit}</button>
-          {fitting && <button type="button" onClick={() => update({ quad: FULL })} className={`${button} border-white/25 text-gray-200 hover:border-brutal-neon-cyan`}>{t.reset}</button>}
-          <button type="button" onClick={toggleFull} className={`${button} border-black bg-brutal-neon-cyan text-black hover:bg-white`}>{full ? t.stop : t.start}</button>
+      <section aria-label={t.settings} className={full ? `absolute inset-x-0 bottom-0 flex flex-wrap items-end gap-4 bg-black/85 p-4 transition-opacity duration-500 ${hidden ? 'pointer-events-none opacity-0' : ''}` : 'flex min-w-0 flex-col gap-5 rounded-[3px] border-2 border-[#34344a] bg-[#14141b] p-4'}>
+        <div className={full ? 'order-last flex flex-wrap gap-2' : 'grid gap-3'}>
+          <button type="button" onClick={toggleFull} className="min-h-[50px] rounded-[3px] bg-brutal-neon-cyan px-5 text-[16px] font-bold text-[#0d0d12] shadow-[4px_4px_0_#ff0080] hover:bg-white focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brutal-neon-green">{full ? t.stop : t.start}</button>
+          <button type="button" aria-pressed={fitting} onClick={() => { setFitting(!fitting); if (!fitting) track('projector_fit'); }} className={`${plain} ${fitting ? 'outline outline-2 outline-brutal-neon-cyan' : ''}`}>{fitting ? t.done : t.fit}</button>
+          {fitting && <button type="button" onClick={() => update({ quad: FULL })} className={plain}>{t.reset}</button>}
         </div>
-      </div>
+
+        {full ? (
+          <label className="grid min-w-0 flex-[2_1_200px] gap-1 text-[14px] text-gray-200">
+            {t.visual}
+            <select value={slug} onChange={(e) => setSlug(e.target.value)} className="min-h-[46px] w-full rounded-[3px] border-2 border-[#34344a] bg-[#0d0d12] px-3 text-[15px] text-white">
+              {groups.map(([label, dark]) => (
+                <optgroup key={label} label={label}>
+                  {LIVE_ITEMS.filter((i) => i.dark === dark).map((i) => <option key={i.slug} value={i.slug}>{i.name}</option>)}
+                </optgroup>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <div role="group" aria-label={t.visual}>
+            <p className="mb-2 flex justify-between gap-3 text-[15px] font-medium text-white"><span>{t.visual}</span><span className="truncate font-normal text-gray-300">{LIVE_ITEMS.find((i) => i.slug === slug)!.name}</span></p>
+            <div className="max-h-[236px] overflow-y-auto pr-1">
+              {groups.map(([label, dark]) => (
+                <div key={label} className="mb-3">
+                  <p className="mb-1.5 text-[13px] text-gray-400">{label}</p>
+                  <div className="grid grid-cols-4 gap-1.5 p-0.5">
+                    {LIVE_ITEMS.filter((i) => i.dark === dark).map((i) => (
+                      <button key={i.slug} type="button" title={i.name} aria-label={i.name} aria-pressed={i.slug === slug} onClick={() => setSlug(i.slug)} className={`overflow-hidden rounded-[3px] outline-offset-0 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-brutal-neon-green ${i.slug === slug ? 'outline outline-2 outline-brutal-neon-cyan' : ''}`}>
+                        <img src={i.poster} alt="" loading="lazy" decoding="async" width={64} height={64} className="block aspect-square w-full object-cover" />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div className={full ? 'min-w-[160px] flex-1' : ''}><Range label={t.brightness} min={20} max={100} step={5} value={saved.brightness} show={`${saved.brightness}%`} onChange={(brightness) => update({ brightness })} /></div>
+        <Choice label={t.change} value={every} options={MINUTES.map((m) => ({ id: m, name: m ? `${m} ${t.minutes}` : t.never }))} onChange={setEvery} />
+        <Toggle label={t.mirror} on={saved.mirror} onChange={(mirror) => update({ mirror })} />
+      </section>
     </div>
   );
 }
