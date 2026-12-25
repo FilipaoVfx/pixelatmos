@@ -1,6 +1,6 @@
 ---
-import Sidebar from '../components/layout/Sidebar.astro';
-import { AppTopBar } from '../components/layout/AppTopBar';
+import TopNav from '../components/layout/TopNav.astro';
+import SiteFooter from '../components/layout/SiteFooter.astro';
 import ConsentBanner from '../components/ConsentBanner.astro';
 import '../index.css';
 
@@ -131,33 +131,11 @@ const structuredData = {
     <title>{title}</title>
   </head>
   <body>
-    <Sidebar />
-
-    <div class="app-content min-h-screen md:ml-[260px] transition-[margin] duration-200">
-      <AppTopBar client:load />
-      <main class="px-4 py-6 sm:px-6 md:px-10 md:py-8">
-        <slot />
-      </main>
-
-      <footer class="border-t-2 border-white/10 px-6 py-10 text-center md:px-10">
-        <div class="mb-6 flex flex-wrap justify-center gap-x-6 gap-y-2 font-brutal text-xs font-black uppercase tracking-wider">
-          <a href="/aquarium-wallpapers/" class="text-gray-400 transition-colors hover:text-brutal-neon-cyan">Aquariums</a>
-          <a href="/mineral-wallpapers/" class="text-gray-400 transition-colors hover:text-brutal-neon-cyan">Minerals</a>
-          <a href="/ascii-art/" class="text-gray-400 transition-colors hover:text-brutal-neon-cyan">ASCII Art</a>
-          <a href="/blog/" class="text-gray-400 transition-colors hover:text-brutal-neon-cyan">Blog</a>
-          <a href="/about/" class="text-gray-400 transition-colors hover:text-brutal-neon-cyan">About</a>
-          <a href="/contact/" class="text-gray-400 transition-colors hover:text-brutal-neon-yellow">Contact</a>
-          <a href="/license" class="text-gray-400 transition-colors hover:text-brutal-neon-green">License</a>
-          <a href="/privacy-policy" class="text-gray-400 transition-colors hover:text-brutal-neon-green">Privacy</a>
-          <a href="/terms" class="text-gray-400 transition-colors hover:text-brutal-neon-green">Terms</a>
-          <button type="button" onclick="window.cwOpenConsent&&window.cwOpenConsent()" class="font-brutal text-xs font-black uppercase tracking-wider text-gray-400 transition-colors hover:text-brutal-neon-cyan">Cookie preferences</button>
-        </div>
-        <div class="mx-auto mb-4 h-1 w-20 bg-brutal-neon-cyan"></div>
-        <p class="font-mono text-xs text-gray-500">
-          &copy; {new Date().getFullYear()} <span class="text-white">Pixelatmos</span>. Protocol initialized.
-        </p>
-      </footer>
-    </div>
+    <TopNav />
+    <main id="content" class="mx-auto max-w-[1280px] px-4 py-6 sm:px-6 md:py-8">
+      <slot />
+    </main>
+    <SiteFooter />
 
     <ConsentBanner />
     <script>
@@ -168,11 +146,14 @@ const structuredData = {
 </html>
 
 <style is:global>
+  /* A long word or a wide decoration never pushes the phone layout sideways. */
+  #content { overflow-wrap: break-word; }
+  @media (max-width: 767px) { #content { overflow-x: clip; } }
   body {
     margin: 0;
     padding: 0;
     min-height: 100vh;
-    background: #0a0a0f;
+    background: #0d0d12;
     color: #f0f0f0;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   }

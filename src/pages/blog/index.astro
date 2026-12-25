@@ -96,14 +96,14 @@ const culturePosts = [
     </p>
 
     <h2 class="text-2xl font-brutal font-black uppercase text-brutal-neon-green mb-6">Tool Guides</h2>
-    <div class="grid gap-8 mb-16">
+    <div class="grid grid-cols-1 gap-8 mb-16">
       {toolGuides.map((p) => (
         <a
           href={p.href}
           class:list={['block bg-brutal-dark-deeper border-2 border-brutal-dark-border p-6 transition-colors group', p.hoverBorder]}
         >
           <span class:list={['font-mono text-[10px] uppercase tracking-widest', p.accentText]}>{p.tag}</span>
-          <h3 class:list={['text-2xl font-brutal font-bold text-white mt-1 mb-2', p.hoverText]}>
+          <h3 class:list={['text-lg md:text-2xl font-brutal font-bold text-white mt-1 mb-2', p.hoverText]}>
             {p.title}
           </h3>
           <p class="text-gray-400 font-mono text-sm mb-4">{p.blurb}</p>
@@ -113,13 +113,13 @@ const culturePosts = [
     </div>
 
     <h2 class="text-2xl font-brutal font-black uppercase text-brutal-neon-cyan mb-6">Tech Culture</h2>
-    <div class="grid gap-8">
+    <div class="grid grid-cols-1 gap-8">
       {culturePosts.map((p) => (
         <a
           href={p.href}
           class:list={['block bg-brutal-dark-deeper border-2 border-brutal-dark-border p-6 transition-colors group', p.hoverBorder]}
         >
-          <h3 class:list={['text-2xl font-brutal font-bold text-white mb-2', p.hoverText]}>
+          <h3 class:list={['text-lg md:text-2xl font-brutal font-bold text-white mb-2', p.hoverText]}>
             {p.title}
           </h3>
           <p class="text-gray-400 font-mono text-sm mb-4">{p.blurb}</p>

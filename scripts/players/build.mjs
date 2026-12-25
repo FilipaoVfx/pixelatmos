@@ -1,6 +1,7 @@
 /**
  * Builds the players whose scenes live in this folder:
  *   mineral-atmospheres.html from atmospheres.js
+ *   underground.html         from underground.js
  *   aquascapes.html          from aquascapes.js, story.js and src/features/bettas/veil.ts
  *
  * The character engine is taken from public/players/minerals.html, so every
@@ -53,4 +54,5 @@ const veil = buildSync({
 }).outputFiles[0].text;
 
 build('mineral-atmospheres.html', 'Mineral Atmospheres', 'A mineral landscape drawn with glowing characters', 'atmospheres.js');
+build('underground.html', 'Underground', 'A programmer joke told as a scene, drawn with glowing characters', 'underground.js');
 build('aquascapes.html', 'Aquascapes', 'A betta swimming around an underwater tree, drawn with glowing characters', 'aquascapes.js', veil + read('scripts/players/story.js'));

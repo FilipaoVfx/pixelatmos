@@ -29,7 +29,8 @@ export const WallpaperCard: React.FC<WallpaperCardProps> = ({
     >
       <div className="relative overflow-hidden border-b-2 border-black">
         <img
-          src={wallpaper.url}
+          src={`/originals/${wallpaper.url.split('/').pop()!.replace(/\.\w+$/, '')}.webp`} // light copy for the grid
+          onError={(e) => { if (e.currentTarget.src !== wallpaper.url) e.currentTarget.src = wallpaper.url; }}
           alt={wallpaper.alt_text || wallpaper.title}
           className="h-60 w-full object-cover transition-transform duration-300 group-hover:scale-105 md:h-48"
           loading="lazy"

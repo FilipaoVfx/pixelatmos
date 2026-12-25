@@ -1,0 +1,133 @@
+---
+/**
+ * The site frame: brand, three places, search and account. On phones the places
+ * move to a bar at the bottom, within reach of the thumb. Everything else lives in
+ * SiteFooter.astro, so no page loses a link.
+ */
+import { PLACES, placeOf } from '../../config/places';
+import { AccountButton } from './AccountButton';
+
+const here = placeOf(Astro.url.pathname);
+---
+
+<a href="#content" class="skip">Skip to content</a>
+<header class="top">
+  <a href="/" class="brand"><span class="pixel" aria-hidden="true"></span>Pixelatmos</a>
+  <nav class="places wide" aria-label="Main">
+    {PLACES.map((p) => <a href={p.href} aria-current={here === p.label ? 'page' : undefined}>{p.label}</a>)}
+  </nav>
+  <div class="end">
+    <button type="button" id="open-search" class="search" aria-label="Search everything" aria-haspopup="dialog">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4.5 4.5"></path></svg>
+      <span class="hint">Search</span><kbd class="hint">/</kbd>
+    </button>
+    <AccountButton client:idle />
+  </div>
+</header>
+
+<nav class="places thumb" aria-label="Main">
+  {PLACES.map((p) => <a href={p.href} aria-current={here === p.label ? 'page' : undefined}>{p.label}</a>)}
+</nav>
+
+<dialog id="search" aria-label="Search everything">
+  <form method="dialog">
+    <input id="search-text" type="search" placeholder="Search everything" autocomplete="off" spellcheck="false" aria-label="Search pieces, tools and guides" aria-controls="search-found" />
+    <button type="submit" value="close">Close</button>
+  </form>
+  <div id="search-found" role="list"></div>
+  <p id="search-none" hidden>Nothing with that name. Try a color, an animal or a file type.</p>
+</dialog>
+
+<style>
+  .skip { position: absolute; left: -999px; top: 8px; z-index: 60; padding: 10px 14px; background: #00fff9; color: #0d0d12; font-weight: 700; }
+  .skip:focus { left: 12px; }
+  .top { position: sticky; top: 0; z-index: 40; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; padding: 8px 24px; border-bottom: 2px solid #23232e; background: #0d0d12f2; }
+  .brand { flex: 1 1 0; display: flex; align-items: center; gap: 13px; min-height: 40px; font: 900 16px/1 'Arial Black', 'Archivo Black', Arial, sans-serif; letter-spacing: -.02em; text-transform: uppercase; color: #fff; text-decoration: none; }
+  .pixel { flex: none; width: 13px; height: 13px; background: #00fff9; box-shadow: 4px 4px 0 #ff0080; }
+  .end { flex: 1 1 0; display: flex; align-items: center; justify-content: flex-end; gap: 6px; white-space: nowrap; }
+  .places a { display: grid; place-items: center; border-radius: 3px; font-size: 14px; font-weight: 650; color: #f2f5f4; text-decoration: none; transition: background .12s; }
+  .places a:hover { background: #23232e; }
+  .places a[aria-current] { background: #00fff9; color: #0d0d12; }
+  .wide { display: flex; gap: 3px; padding: 3px; border: 2px solid #34344a; border-radius: 3px; background: #14141b; }
+  .wide a { min-height: 36px; padding: 0 20px; }
+  .thumb { display: none; }
+  .search { display: flex; align-items: center; gap: 9px; min-height: 40px; padding: 0 11px; border: 2px solid #34344a; border-radius: 3px; background: #14141b; color: #d5dddb; font-size: 14px; cursor: pointer; }
+  .search:hover { border-color: #00fff9; color: #fff; }
+  .search kbd { padding: 1px 6px; border: 1px solid #4b4b5e; border-radius: 3px; font: 12px/1.4 Consolas, monospace; }
+  .top :focus-visible, .thumb :focus-visible, dialog :focus-visible { outline: 3px solid #39ff14; outline-offset: 2px; }
+  dialog { width: min(640px, calc(100vw - 24px)); max-height: min(640px, calc(100dvh - 100px)); margin: 76px auto auto; padding: 12px; flex-direction: column; gap: 8px; border: 2px solid #00fff9; border-radius: 3px; background: #14141b; color: #f2f5f4; box-shadow: 6px 6px 0 #ff0080; }
+  dialog[open] { display: flex; }
+  dialog::backdrop { background: #0d0d12d9; }
+  dialog form { flex: none; display: flex; gap: 8px; }
+  dialog input { flex: 1; min-width: 0; height: 48px; padding: 0 16px; border: 0; border-radius: 3px; background: #0d0d12; color: #f2f5f4; font-size: 17px; }
+  dialog form button { min-height: 48px; padding: 0 16px; border: 0; border-radius: 3px; background: #23232e; color: #f2f5f4; font-size: 15px; font-weight: 650; cursor: pointer; }
+  #search-found { overflow-y: auto; }
+  #search-found :global(a) { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; padding: 0 12px; border-radius: 3px; font-size: 15px; font-weight: 550; color: #f2f5f4; text-decoration: none; }
+  #search-found :global(a:hover), #search-found :global(a:focus-visible) { background: #31313f; }
+  #search-found :global(a span + span) { flex: none; font-size: 13px; font-weight: 400; color: #b4b9c6; }
+  #search-none { margin: 0; padding: 14px 12px; font-size: 15px; color: #ccd1dc; }
+  @media (max-width: 767px) {
+    .top { padding: 6px 12px 6px 18px; }
+    .wide, .hint { display: none; }
+    .search { min-width: 44px; min-height: 44px; justify-content: center; }
+    .thumb { position: fixed; inset: auto 0 0; z-index: 40; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 6px 10px calc(8px + env(safe-area-inset-bottom)); border-top: 2px solid #34344a; background: #0d0d12; }
+    .thumb a { min-height: 46px; font-size: 15px; }
+    dialog { margin-top: 12px; }
+  }
+</style>
+
+<script>
+  interface Entry { name: string; kind: string; href: string; words: string }
+  const dialog = document.getElementById('search') as HTMLDialogElement;
+  const input = document.getElementById('search-text') as HTMLInputElement;
+  const found = document.getElementById('search-found')!;
+  const none = document.getElementById('search-none')!;
+  let entries: Entry[] | null = null;
+
+  function show() {
+    const asked = input.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    // The wallpaper grid also filters itself while you type.
+    window.dispatchEvent(new CustomEvent('wallpaper-search', { detail: input.value.trim() }));
+    const rank = (e: Entry) => (e.name.toLowerCase().startsWith(asked[0] ?? '') ? 0 : 1);
+    const list = (entries ?? []).filter((e) => {
+      const text = `${e.name} ${e.kind} ${e.words}`.toLowerCase();
+      return asked.every((w) => text.includes(w));
+    });
+    if (asked.length) list.sort((a, b) => rank(a) - rank(b));
+    found.replaceChildren(...list.slice(0, 60).map((e) => {
+      const a = document.createElement('a');
+      a.href = e.href;
+      a.setAttribute('role', 'listitem');
+      for (const text of [e.name, e.kind]) a.append(Object.assign(document.createElement('span'), { textContent: text }));
+      return a;
+    }));
+    none.hidden = !entries || list.length > 0;
+  }
+  async function open() {
+    if (!dialog.open) dialog.showModal();
+    input.select();
+    if (!entries) {
+      try {
+        entries = await (await fetch('/api/search.json')).json();
+      } catch {
+        entries = [];
+      }
+    }
+    show();
+  }
+  document.getElementById('open-search')!.addEventListener('click', open);
+  input.addEventListener('input', show);
+  input.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    found.querySelector('a')?.click();
+  });
+  dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+  document.addEventListener('keydown', (e) => {
+    const typing = (e.target as HTMLElement).closest?.('input, textarea, select, [contenteditable]');
+    if ((e.key === '/' && !typing && !e.ctrlKey && !e.metaKey) || (e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey))) {
+      e.preventDefault();
+      open();
+    }
+  });
+</script>

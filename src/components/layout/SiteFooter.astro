@@ -1,0 +1,47 @@
+---
+/** The directory: every section of the site, on every page, as plain links. */
+import { LABS } from '../../config/labs';
+
+const GROUPS = [
+  {
+    name: 'Explore',
+    links: [
+      ['Live Wallpapers', '/live-wallpapers/'], ['Aquariums', '/aquarium-wallpapers/'], ['Live Bettas', '/betta-wallpapers/'],
+      ['Minerals', '/mineral-wallpapers/'], ['Wallpapers', '/wallpapers/'],
+    ],
+  },
+  { name: 'Create', links: [...LABS.filter((l) => l.href !== '/projector-visuals/').map((l) => [l.label, l.href]), ['All Tools', '/creative-tools/']] },
+  { name: 'Stage and guides', links: [['Projector Stage', '/projector-visuals/'], ['ASCII Art', '/ascii-art/'], ['Blog', '/blog/']] },
+  {
+    name: 'Pixelatmos',
+    links: [['Home', '/'], ['About', '/about/'], ['Contact', '/contact/'], ['License', '/license'], ['Privacy', '/privacy-policy'], ['Terms', '/terms']],
+  },
+];
+---
+
+<footer>
+  <div class="groups">
+    {GROUPS.map((g) => (
+      <nav aria-label={g.name}>
+        <p>{g.name}</p>
+        <ul>
+          {g.links.map(([label, href]) => <li><a href={href}>{label}</a></li>)}
+          {g.name === 'Pixelatmos' && <li><button type="button" onclick="window.cwOpenConsent&&window.cwOpenConsent()">Cookie preferences</button></li>}
+        </ul>
+      </nav>
+    ))}
+  </div>
+  <p class="end">&copy; {new Date().getFullYear()} Pixelatmos. Protocol initialized.</p>
+</footer>
+
+<style>
+  footer { margin-top: 48px; padding: 36px 24px 28px; border-top: 2px solid #23232e; }
+  .groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 28px 24px; max-width: 1120px; margin: 0 auto; }
+  .groups p { margin: 0 0 6px; padding-left: 10px; border-left: 4px solid #ff0080; font-size: 14px; font-weight: 700; color: #fff; }
+  ul { margin: 0; padding: 0; list-style: none; }
+  a, button { display: inline-flex; align-items: center; min-height: 32px; padding: 0; border: 0; background: none; font-size: 14px; color: #b4b9c6; text-decoration: none; cursor: pointer; }
+  a:hover, button:hover { color: #00fff9; }
+  a:focus-visible, button:focus-visible { outline: 3px solid #39ff14; outline-offset: 2px; }
+  .end { max-width: 1120px; margin: 28px auto 0; font-size: 13px; color: #9aa0ae; }
+  @media (max-width: 767px) { footer { padding-bottom: calc(92px + env(safe-area-inset-bottom)); } .groups { grid-template-columns: 1fr 1fr; } a, button { min-height: 40px; } }
+</style>
