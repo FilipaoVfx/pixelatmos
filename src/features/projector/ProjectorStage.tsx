@@ -133,7 +133,7 @@ export function ProjectorStage({ lang = 'en' }: { lang?: 'en' | 'es' }) {
       setFull(false);
       return;
     }
-    track('projector_start');
+    track('projector_start', slug);
     try {
       if (!rootRef.current?.requestFullscreen) throw new Error('unavailable');
       await rootRef.current.requestFullscreen();
