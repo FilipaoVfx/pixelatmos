@@ -172,6 +172,7 @@ export class VeilPose {
     const fish = look.fish[index];
     const size = 0.43 * fish.size * veilScale(aspect);
     this.trail(time, look, index, aspect, loop, size);
+    if (fish.flow) this.undulate(time, size, fish.flow, loop);
     this.depth = this.frames[0].p[2];
     this.cursor = 0;
     const w = (speed: number) => rate(speed, loop);
@@ -222,6 +223,16 @@ export class VeilPose {
     });
   }
 
+  /** A slow S through the body that grows towards the tail. */
+  private undulate(time: number, size: number, flow: number, loop: boolean) {
+    for (let i = 0; i < FRAMES; i++) {
+      const s = (i * this.spacing) / (size * 2);
+      const a = 0.085 * flow * size * Math.pow(Math.min(1.6, s), 1.6) * Math.sin(rate(2.36, loop) * time - s * 3.3);
+      const f = this.frames[i];
+      f.p = [0, 1, 2].map((c) => f.p[c] + f.side[c] * a + f.up[c] * a * 0.35) as Vec;
+    }
+  }
+
   private at(distance: number): Frame {
     const f = clamp(distance / this.spacing, 0, FRAMES - 1.001);
     const i = Math.floor(f);
@@ -240,6 +251,7 @@ export class VeilPose {
   private fin(f: FinSpec, fish: VeilFish, size: number, time: number, w: (s: number) => number) {
     const start = this.cursor;
     const phase = f.phase + fish.phase;
+    const flow = f.part === 6 ? 1 : (fish.flow ?? 1);
     for (let i = 0; i <= f.rays; i++) {
       const q = i / f.rays;
       const s = mix(f.from, f.to, q);
@@ -255,7 +267,9 @@ export class VeilPose {
       // Long rays are uneven, like a real veil that has grown out.
       const uneven = 1 + 0.05 * Math.sin(i * 0.9 + phase) + 0.022 * Math.sin(i * 2.9 + 1);
       const reach = mix(f.lengths[0], f.lengths[1], f.part <= 2 ? q : Math.sin(q * Math.PI * 0.5)) * size * uneven * (f.part === 6 ? 1 : fish.veil);
-      const piece = reach / f.segments;
+      // With flow the tail trails long and the lower fin tucks in, instead of one square block of cloth.
+      const trail = fish.flow ? (f.part <= 2 ? 1.34 + 0.16 * Math.sin(q * 7 + phase) : f.part === 4 ? 0.74 : 0.92) : 1;
+      const piece = (reach * trail) / f.segments;
       const sideways = f.side ?? 0;
       for (let j = 0; j <= f.segments; j++) {
         const u = j / f.segments;
@@ -264,13 +278,13 @@ export class VeilPose {
         const breath = Math.sin(w(0.39) * time + phase);
         if (j) {
           // The wave bends each ray as it travels out to the tip.
-          const bend = angle * (1 - 0.34 * u) + (0.24 * swell + 0.1 * ripple) * u * (f.part === 6 ? 0.2 : 1);
+          const bend = angle * (1 - 0.34 * u) + (0.24 * swell + 0.1 * ripple) * flow * u * (f.part === 6 ? 0.2 : 1);
           distance += Math.cos(bend) * piece;
           lift += Math.sin(bend) * piece * (1 + 0.1 * breath) - f.droop * piece * u * 1.25;
         }
         const frame = this.at(distance);
         const grow = Math.pow(u, 1.25);
-        const out = f.wave * size * grow * (1.15 * swell + 0.5 * ripple) + sideways * size * (0.1 + (f.part === 6 ? 0.34 : 0.16) * u);
+        const out = f.wave * size * grow * (1.15 * swell + 0.5 * ripple) * Math.sqrt(flow) + sideways * size * (0.1 + (f.part === 6 ? 0.34 : 0.16) * u);
         const p: Vec = [0, 1, 2].map((c) => frame.p[c] + frame.up[c] * lift + frame.side[c] * out) as Vec;
         this.put(p, [0, 0, 1], u, upper ? i : i + 0.5, f.part);
       }
