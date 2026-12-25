@@ -52,18 +52,22 @@ const canonicalUrl = new URL(Astro.url.pathname, Astro.site).href;
   <Breadcrumbs items={[{ name: 'Labs' }, { name: '3D Lab' }]} />
 
   <!-- Compact hero -->
-  <section class="mb-6 border-2 border-black bg-brutal-dark-bg px-6 py-5 shadow-brutal md:px-8">
+  <section class="mb-5">
     <h1 class="font-brutal text-2xl font-black uppercase tracking-tight text-white md:text-3xl">
       Text &amp; SVG → <span class="text-brutal-neon-cyan">3D</span>
     </h1>
-    <p class="mt-2 font-mono text-xs text-gray-400">Interactive 3D in the browser · pick a preset · drag to orbit.</p>
-    <p class="mt-1.5 font-mono text-[11px] uppercase tracking-wide text-brutal-neon-cyan">100% in your browser · no signup · your files never leave your device · free</p>
+    <p class="mt-2 text-[15px] text-gray-200">Interactive 3D in the browser · pick a preset · drag to orbit.</p>
+    <p class="mt-1 text-[14px] text-gray-400">100% in your browser · no signup · your files never leave your device · free</p>
   </section>
+
+  <Svg3DLab client:only="react">
+    <div slot="fallback" class="mb-3 grid h-[40svh] min-h-[270px] lg:h-[clamp(320px,58vh,660px)] place-items-center rounded-[3px] border-2 border-[#34344a] bg-[#050607] text-[15px] text-gray-300">Loading the tool…</div>
+  </Svg3DLab>
 
   <!-- Front-loaded definition: the interactive tool below is client-only, so
        this prose is what search engines and AI crawlers actually read. -->
-  <section class="mb-8 border-l-4 border-brutal-neon-cyan bg-brutal-dark-bg px-5 py-4">
-    <p class="font-mono text-[13px] leading-relaxed text-gray-300">
+  <section class="mx-auto mt-12 max-w-3xl border-l-4 border-brutal-neon-cyan bg-brutal-dark-bg px-5 py-4">
+    <p class="text-[15px] leading-relaxed text-gray-300">
       <strong class="text-white">The 3D Lab is a free browser tool that converts SVG files and short text into interactive 3D geometry.</strong>
       It reads each shape in your SVG, extrudes it into real volume, and stacks the parts by depth so
       details rise as relief over the base. You can sculpt every layer — depth, material, color,
@@ -72,7 +76,6 @@ const canonicalUrl = new URL(Astro.url.pathname, Astro.site).href;
     </p>
   </section>
 
-  <Svg3DLab client:only="react" />
 
   <!-- How it works -->
   <section class="mx-auto mt-12 max-w-3xl">

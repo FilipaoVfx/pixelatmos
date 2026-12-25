@@ -31,28 +31,23 @@ const canonicalUrl = "https://pixelatmos.com/visual-protocol/";
     "creator": { "@type": "Organization", "name": "Pixelatmos", "url": "https://pixelatmos.com" }
   })} />
 
-  <Breadcrumbs items={[{ name: 'Labs' }, { name: 'Visual Protocol' }]} class="px-4 pt-4" />
+  <Breadcrumbs items={[{ name: 'Labs' }, { name: 'Visual Protocol' }]} />
 
-  <!-- Hero Section -->
-  <section class="vp-hero">
-    <div class="vp-hero-content">
-      <h1 class="vp-title">Understand why an image works.</h1>
-      <p class="vp-subtitle">
-        Upload any image and decode its visual structure — composition, hierarchy, color and balance.
-        Turn aesthetic intuition into actionable insight.
-      </p>
-      <p class="mt-2 font-mono text-[11px] uppercase tracking-wide text-brutal-neon-pink">Free · no signup · a structured breakdown in seconds</p>
-      <a href="#analyzer" class="vp-cta">
-        Upload & Analyze
-        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
-      </a>
-    </div>
+  <section id="analyzer" class="mb-5 scroll-mt-20">
+    <h1 class="font-brutal text-2xl font-black uppercase tracking-tight text-white md:text-3xl">Understand why an image works.</h1>
+    <p class="mt-2 max-w-3xl text-[15px] text-gray-200">
+      Upload any image and decode its visual structure — composition, hierarchy, color and balance.
+      Turn aesthetic intuition into actionable insight.
+    </p>
+    <p class="mt-1 text-[14px] text-gray-400">Free · no signup · a structured breakdown in seconds</p>
   </section>
 
+  <ImageAnalyzer client:load />
+
   <!-- Front-loaded definition — the most citable passage on the page. -->
-  <section class="mx-auto max-w-3xl px-4">
+  <section class="mx-auto mb-12 mt-12 max-w-3xl px-4">
     <div class="border-l-4 border-brutal-neon-pink bg-brutal-dark-bg px-5 py-4">
-      <p class="font-mono text-[13px] leading-relaxed text-gray-300">
+      <p class="text-[15px] leading-relaxed text-gray-300">
         <strong class="text-white">Visual Protocol is a free tool that analyses any image and returns a structured creative brief.</strong>
         Upload a reference and it breaks the picture down the way a creative director would: the
         dominant palette, the mood and atmosphere, how the composition guides the eye, and the style
@@ -112,9 +107,9 @@ const canonicalUrl = "https://pixelatmos.com/visual-protocol/";
     </div>
   </section>
 
-  <!-- The Tool -->
-  <section id="analyzer" class="vp-tool-section">
-    <ImageAnalyzer client:load />
+  <section class="mx-auto mt-12 max-w-3xl px-4">
+    <h2 class="mb-3 font-brutal text-xl font-black uppercase tracking-tight text-white">Visual Protocol</h2>
+    <p class="text-[15px] leading-relaxed text-gray-300">Decode the visual language of any image. Understand composition, color relationships, lighting and hierarchy — turn aesthetic intuition into structured insight.</p>
   </section>
 
   <!-- How it works -->
@@ -159,74 +154,6 @@ const canonicalUrl = "https://pixelatmos.com/visual-protocol/";
 </AppLayout>
 
 <style>
-  .vp-hero {
-    min-height: 50vh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    padding: 80px 20px 60px;
-    position: relative;
-    background: radial-gradient(ellipse at 50% 0%, rgba(0,243,255,0.08) 0%, transparent 60%);
-  }
-
-  .vp-hero-content {
-    max-width: 700px;
-  }
-
-  .vp-badge {
-    display: inline-block;
-    font-family: monospace;
-    font-size: 0.7rem;
-    font-weight: 700;
-    letter-spacing: 3px;
-    text-transform: uppercase;
-    color: #00f3ff;
-    border: 1px solid rgba(0,243,255,0.3);
-    padding: 6px 16px;
-    border-radius: 20px;
-    margin-bottom: 24px;
-    background: rgba(0,243,255,0.05);
-  }
-
-  .vp-title {
-    font-size: clamp(2.2rem, 5vw, 3.5rem);
-    font-weight: 900;
-    color: #f0f0f0;
-    margin: 0 0 20px;
-    line-height: 1.1;
-    letter-spacing: -1px;
-  }
-
-  .vp-subtitle {
-    font-size: 1.1rem;
-    color: #888;
-    line-height: 1.6;
-    margin: 0 0 32px;
-  }
-
-  .vp-cta {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    background: linear-gradient(135deg, #00f3ff, #0088ff);
-    color: #000;
-    font-weight: 800;
-    font-size: 0.95rem;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    padding: 14px 32px;
-    border-radius: 8px;
-    text-decoration: none;
-    transition: all 0.3s ease;
-    box-shadow: 0 0 20px rgba(0,243,255,0.3);
-  }
-
-  .vp-cta:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 0 40px rgba(0,243,255,0.5);
-  }
-
   /* Features */
   .vp-features {
     max-width: 1000px;
@@ -270,7 +197,7 @@ const canonicalUrl = "https://pixelatmos.com/visual-protocol/";
 
   .vp-feature-card p {
     font-size: 0.85rem;
-    color: #777;
+    color: #b4b9c6;
     line-height: 1.5;
     margin: 0;
   }
@@ -323,15 +250,8 @@ const canonicalUrl = "https://pixelatmos.com/visual-protocol/";
 
   .vp-audience-desc {
     font-size: 0.8rem;
-    color: #666;
+    color: #b4b9c6;
     line-height: 1.4;
-  }
-
-  /* Tool Section */
-  .vp-tool-section {
-    border-top: 1px solid rgba(255,255,255,0.06);
-    background: rgba(0,0,0,0.3);
-    scroll-margin-top: 80px;
   }
 
   @media (max-width: 640px) {

@@ -44,13 +44,13 @@ const faqs = [
 
   <Breadcrumbs items={[{ name: 'Labs' }, { name: 'Auroglyph' }]} />
 
-  <header class="mb-6 text-center">
+  <header class="mb-5">
     <h1 class="font-brutal text-2xl font-black uppercase leading-none tracking-tight text-white md:text-3xl">Auroglyph</h1>
     <p class="mt-2 text-sm text-gray-300">Your name, written in light. The ASCII effect by Pixelatmos.</p>
   </header>
 
   <AuroglyphLab client:only="react">
-    <div slot="fallback" class="mx-auto flex items-center justify-center border-[3px] border-brutal-neon-cyan bg-brutal-dark-deeper font-mono text-xs text-gray-400" style="aspect-ratio: 9 / 16; width: max(230px, 35svh); max-width: 100%;">Loading Auroglyph…</div>
+    <div slot="fallback" class="mb-3 grid h-[58svh] min-h-[380px] lg:h-[clamp(320px,58vh,660px)] place-items-center rounded-[3px] border-2 border-[#34344a] bg-[#050607] text-[15px] text-gray-300">Loading the tool…</div>
   </AuroglyphLab>
 
   <!-- The tool is client-only, so this prose is what search engines read. -->

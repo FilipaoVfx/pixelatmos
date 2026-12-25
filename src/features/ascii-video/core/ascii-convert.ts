@@ -21,7 +21,7 @@ export async function extractFrames(
     video.src = url;
     await new Promise<void>((resolve, reject) => {
       video.onloadeddata = () => resolve();
-      video.onerror = () => reject(new Error('Error cargando video'));
+      video.onerror = () => reject(new Error('The video could not be read.'));
     });
 
     const vw = video.videoWidth;
@@ -44,7 +44,7 @@ export async function extractFrames(
     const pixels: ArrayBuffer[] = [];
 
     for (let i = 0; i < totalFrames; i++) {
-      if (abortSignal?.aborted) throw new Error('Cancelado');
+      if (abortSignal?.aborted) throw new Error('Cancelled');
 
       video.currentTime = i * interval;
       await new Promise<void>((resolve) => {

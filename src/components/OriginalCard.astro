@@ -14,8 +14,7 @@ const src = fs.existsSync(`public${light}`) ? light : w.url;
     <img {src} alt={w.alt_text || w.title} width="400" height="225" loading={eager ? 'eager' : 'lazy'} decoding="async" class="h-full w-full object-cover" />
     <span class="absolute inset-0 grid place-items-center bg-black/60 opacity-0 transition-opacity group-hover:opacity-100"><span class="font-brutal text-sm font-black uppercase text-brutal-neon-cyan">View</span></span>
   </span>
-  <span class="flex items-center justify-between gap-2 px-3 py-2.5">
+  <span class="block px-3 py-2.5">
     <h3 class="truncate text-[14px] font-semibold text-white">{w.title}</h3>
-    <span class="shrink-0 text-[13px] text-gray-400">❤️ {w.likes}</span>
   </span>
 </a>

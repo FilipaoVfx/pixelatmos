@@ -1,181 +1,78 @@
+import { useEffect, useRef, useState } from 'react';
+import { ToolShell } from '../../../components/tool/ToolShell';
+import { Choice, PickFile, Range, Toggle } from '../../../components/tool/controls';
 import { useAsciiGenerator } from '../hooks/useAsciiGenerator';
-import { AsciiUploader } from './AsciiUploader';
-import { AsciiControls } from './AsciiControls';
+import { CHARSETS, type CharsetName } from '../utils/charset';
+import { exportHtml, exportJson, exportTxt } from '../utils/export';
+import { PRESETS } from '../utils/presets';
 import { AsciiPreview } from './AsciiPreview';
-import { AsciiExport } from './AsciiExport';
 import { AsciiShowcase } from './AsciiShowcase';
 
-const statusLabels: Record<string, string> = {
-  validating: 'VALIDANDO...',
-  extracting: 'EXTRAYENDO FRAMES...',
-  converting: 'CONVIRTIENDO A ASCII...',
-};
+const WORKING: Record<string, string> = { validating: 'Checking the video', extracting: 'Reading frames', converting: 'Drawing with characters' };
+const CHARACTERS = (Object.keys(CHARSETS) as CharsetName[]).map((id) => ({ id, name: id[0].toUpperCase() + id.slice(1) }));
+const LOOKS = PRESETS.map((p) => ({ id: p.name, name: p.name, hint: p.description }));
 
 export function AsciiLab() {
   const { state, config, setConfig, generate, cancel, reset } = useAsciiGenerator();
-  const isProcessing = ['validating', 'extracting', 'converting'].includes(state.status);
+  const [file, setFile] = useState<File | null>(null);
+  const working = state.status in WORKING;
+  const done = state.frames.length > 0;
+  const set = (patch: Partial<typeof config>) => setConfig({ ...config, ...patch });
+
+  const drawn = useRef(config);
+  const open = (next: File) => { drawn.current = config; setFile(next); void generate(next); };
+  // Changing a setting redraws the same video, once the visitor stops moving it.
+  useEffect(() => {
+    if (!file || drawn.current === config) return;
+    const timer = setTimeout(() => { drawn.current = config; void generate(file); }, 450);
+    return () => clearTimeout(timer);
+  }, [config, file, generate]);
+
+  const look = PRESETS.find((p) => (Object.keys(p.patch) as (keyof typeof p.patch)[]).every((k) => p.patch[k] === config[k]))?.name;
+  const { frames, fps } = state;
 
   return (
-    <div
-      style={{
-        maxWidth: 1000,
-        margin: '0 auto',
-        padding: '16px 16px 40px',
-        fontFamily: 'monospace',
-      }}
-    >
-      {/* Before / After insight — original video vs live ASCII */}
-      {state.status !== 'done' && (
-        <div style={{ marginBottom: 14 }}>
-          <AsciiShowcase />
-        </div>
-      )}
-
-      {/* Upload zone — hidden once we have results */}
-      {state.status !== 'done' && (
-        <div style={{ marginBottom: 12 }}>
-          <AsciiUploader onFile={generate} disabled={isProcessing} />
-        </div>
-      )}
-
-      {/* Processing indicator */}
-      {isProcessing && (
-        <div style={{ marginBottom: 12 }}>
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              marginBottom: 8,
-              fontSize: 12,
-              color: '#00fff9',
-              fontWeight: 700,
-            }}
-          >
-            <span>{statusLabels[state.status] ?? 'PROCESANDO...'}</span>
-            <span>{Math.round(state.progress)}%</span>
-          </div>
-
-          {/* Progress bar */}
-          <div
-            style={{
-              height: 4,
-              background: '#1a1a2e',
-              borderRadius: 2,
-              overflow: 'hidden',
-            }}
-          >
-            <div
-              style={{
-                height: '100%',
-                width: `${state.progress}%`,
-                background: 'linear-gradient(90deg, #00fff9, #39ff14)',
-                transition: 'width .15s',
-                boxShadow: '0 0 8px #00fff9',
-              }}
-            />
-          </div>
-
-          <button
-            onClick={cancel}
-            style={{
-              marginTop: 12,
-              background: 'transparent',
-              border: '1px solid #ff0040',
-              color: '#ff0040',
-              padding: '4px 16px',
-              fontFamily: 'monospace',
-              fontSize: 11,
-              cursor: 'pointer',
-              borderRadius: 2,
-            }}
-          >
-            CANCELAR
-          </button>
-        </div>
-      )}
-
-      {/* Error */}
-      {state.status === 'error' && (
-        <div
-          style={{
-            padding: '12px 16px',
-            border: '1px solid #ff0040',
-            borderRadius: 4,
-            color: '#ff0040',
-            fontSize: 13,
-            marginBottom: 20,
-            background: 'rgba(255,0,64,0.05)',
-          }}
-        >
-          <strong>ERROR:</strong> {state.error}
-        </div>
-      )}
-
-      {/* Preview */}
-      {state.status === 'done' && state.frames.length > 0 && (
+    <ToolShell
+      href="/ascii-lab/"
+      saveDisabled={!done || working}
+      save={[
+        { name: 'Web page that plays it', note: 'HTML', run: () => exportHtml(frames, fps) },
+        { name: 'Plain text', note: 'TXT', run: () => exportTxt(frames) },
+        { name: 'Frames as data', note: 'JSON', run: () => exportJson(frames, fps) },
+      ]}
+      onDropFile={open}
+      error={state.status === 'error' ? state.error : ''}
+      status={working ? `${WORKING[state.status]}: ${Math.round(state.progress)}%` : done ? '' : 'MP4 or WebM, up to 10 seconds and 25 MB. You can also drop it on the picture.'}
+      privacy="Runs in your browser. Your video never leaves your device."
+      bring={
         <>
-          <div style={{ marginBottom: 16 }}>
-            <AsciiPreview frames={state.frames} fps={state.fps} />
-          </div>
-
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: 12,
-            }}
-          >
-            <AsciiExport frames={state.frames} fps={state.fps} />
-            <button
-              onClick={reset}
-              style={{
-                background: 'transparent',
-                border: '1px solid #555',
-                color: '#555',
-                padding: '8px 20px',
-                fontFamily: 'monospace',
-                fontSize: 12,
-                cursor: 'pointer',
-                borderRadius: 4,
-              }}
-            >
-              NUEVO VIDEO
-            </button>
-          </div>
+          <PickFile grow accept="video/mp4,video/webm" label={file ? 'Choose another video' : 'Choose a video'} onFile={open} />
+          {working && <button type="button" onClick={() => { cancel(); setFile(null); }} className="min-h-[46px] rounded-[3px] border-2 border-[#ff0080] px-4 text-[15px] font-medium text-white hover:bg-[#ff0080]/20">Cancel</button>}
+          {done && !working && <button type="button" onClick={() => { reset(); setFile(null); }} className="min-h-[46px] rounded-[3px] bg-[#181820] px-4 text-[15px] font-medium text-white hover:bg-[#23232e]">Start over</button>}
         </>
-      )}
-
-      {/* Advanced settings — collapsed by default, anchored at the bottom */}
-      <details
-        style={{
-          marginTop: 16,
-          border: '1px solid #1a1a2e',
-          borderRadius: 4,
-          background: 'rgba(0,0,0,.2)',
-        }}
-      >
-        <summary
-          style={{
-            cursor: 'pointer',
-            padding: '12px 14px',
-            fontFamily: 'monospace',
-            fontSize: 12,
-            fontWeight: 700,
-            letterSpacing: 1,
-            color: '#00fff9',
-            textTransform: 'uppercase',
-            userSelect: 'none',
-          }}
-        >
-          ⚙ Avanzado — presets &amp; ajustes
-        </summary>
-        <div style={{ padding: '0 12px 12px' }}>
-          <AsciiControls config={config} onChange={setConfig} disabled={isProcessing} />
-        </div>
-      </details>
-    </div>
+      }
+      settings={
+        <>
+          <Choice label="Look" value={look} options={LOOKS} onChange={(id) => set(PRESETS.find((p) => p.name === id)!.patch)} />
+          <Range label="Detail" min={40} max={200} step={10} value={config.width} show={`${config.width} columns`} onChange={(width) => set({ width })} />
+          <Range label="Brightness" min={-0.5} max={0.5} step={0.05} value={config.brightness} show={config.brightness.toFixed(2)} onChange={(brightness) => set({ brightness })} />
+          <Range label="Contrast" min={0.5} max={2} step={0.05} value={config.contrast} show={config.contrast.toFixed(2)} onChange={(contrast) => set({ contrast })} />
+          <Toggle label="Invert" on={config.invert} onChange={(invert) => set({ invert })} />
+        </>
+      }
+      more={
+        <>
+          <Choice label="Characters" value={(Object.entries(CHARSETS).find(([, v]) => v === config.charset)?.[0] ?? 'standard') as CharsetName} options={CHARACTERS} onChange={(id) => set({ charset: CHARSETS[id] })} />
+          <Range label="Frames per second" min={2} max={12} value={config.fps} onChange={(fps) => set({ fps })} />
+          <Range label="Gamma" min={0.5} max={2.5} step={0.05} value={config.gamma} show={config.gamma.toFixed(2)} onChange={(gamma) => set({ gamma })} />
+          <Toggle label="Dither" on={config.dither} onChange={(dither) => set({ dither })} />
+          <Toggle label="Trace edges" on={config.edges} onChange={(edges) => set({ edges })} />
+          <Range label="Edge sensitivity" min={0.1} max={0.9} step={0.02} value={config.edgeThreshold} show={config.edgeThreshold.toFixed(2)} disabled={!config.edges} onChange={(edgeThreshold) => set({ edgeThreshold })} />
+        </>
+      }
+    >
+      {done ? <AsciiPreview frames={frames} fps={fps} /> : <div className="grid h-full content-center overflow-hidden p-3"><AsciiShowcase /></div>}
+      {working && <div aria-hidden="true" className="absolute inset-x-0 bottom-0 z-10 h-1.5 bg-[#23232e]"><div className="h-full bg-brutal-neon-green transition-[width]" style={{ width: `${state.progress}%` }} /></div>}
+    </ToolShell>
   );
 }

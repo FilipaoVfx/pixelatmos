@@ -48,30 +48,22 @@ const canonicalUrl = "https://pixelatmos.com/ascii-lab/";
     ],
   })} />
 
-  <Breadcrumbs items={[{ name: 'Labs' }, { name: 'ASCII Lab' }]} class="px-4 pt-4" />
+  <Breadcrumbs items={[{ name: 'Labs' }, { name: 'ASCII Lab' }]} />
 
-  <!-- Hero -->
-  <section class="ascii-hero">
-    <div class="ascii-hero-content">
-      <h1 class="ascii-title">Turn a short video into ASCII art.</h1>
-      <p class="ascii-subtitle">
-        Upload, tweak, export as HTML / TXT / JSON — 100% in your browser.
-      </p>
-      <p class="mt-2 font-mono text-[11px] uppercase tracking-wide text-brutal-neon-green">Free · no signup · your video never leaves your device</p>
-
-      <div class="ascii-features-row">
-        <span class="ascii-chip">Animated preview</span>
-        <span class="ascii-chip">Custom charsets</span>
-        <span class="ascii-chip">Edge-aware</span>
-        <span class="ascii-chip">HTML / TXT / JSON</span>
-      </div>
-    </div>
+  <section class="mb-5">
+    <h1 class="font-brutal text-2xl font-black uppercase tracking-tight text-white md:text-3xl">Turn a short video into ASCII art.</h1>
+    <p class="mt-2 text-[15px] text-gray-200">Upload, tweak, export as HTML / TXT / JSON — 100% in your browser.</p>
+    <p class="mt-1 text-[14px] text-gray-400">Free · no signup · your video never leaves your device · Animated preview · Custom charsets · Edge-aware</p>
   </section>
+
+  <AsciiLab client:only="react">
+    <div slot="fallback" class="mb-3 grid h-[40svh] min-h-[270px] lg:h-[clamp(320px,58vh,660px)] place-items-center rounded-[3px] border-2 border-[#34344a] bg-[#050607] text-[15px] text-gray-300">Loading the tool…</div>
+  </AsciiLab>
 
   <!-- Front-loaded definition: the tool below is client-only, so this prose is
        what search engines and AI crawlers actually read. -->
-  <section class="mx-auto mb-6 max-w-3xl border-l-4 border-brutal-neon-green bg-brutal-dark-bg px-5 py-4">
-    <p class="font-mono text-[13px] leading-relaxed text-gray-300">
+  <section class="mx-auto mt-12 max-w-3xl border-l-4 border-brutal-neon-green bg-brutal-dark-bg px-5 py-4">
+    <p class="text-[15px] leading-relaxed text-gray-300">
       <strong class="text-white">ASCII Lab is a free browser tool that converts short videos into ASCII art.</strong>
       It samples each frame, maps brightness to a character ramp you choose, and rebuilds the image
       out of text. You control the character set, frame rate and resolution, and preview the
@@ -80,9 +72,6 @@ const canonicalUrl = "https://pixelatmos.com/ascii-lab/";
     </p>
   </section>
 
-  <section class="ascii-tool-section">
-    <AsciiLab client:only="react" />
-  </section>
 
   <!-- How it works -->
   <section class="mx-auto mt-12 max-w-3xl px-4">
@@ -147,71 +136,3 @@ const canonicalUrl = "https://pixelatmos.com/ascii-lab/";
     </div>
   </section>
 </AppLayout>
-
-<style>
-  /* Compact hero — keeps the tool above the fold */
-  .ascii-hero {
-    text-align: center;
-    padding: 22px 20px 14px;
-    background: radial-gradient(ellipse at 50% 0%, rgba(57,255,20,0.06) 0%, transparent 60%);
-  }
-
-  .ascii-hero-content {
-    max-width: 650px;
-    margin: 0 auto;
-  }
-
-  .ascii-badge {
-    display: inline-block;
-    font-family: monospace;
-    font-size: 0.62rem;
-    font-weight: 700;
-    letter-spacing: 2px;
-    text-transform: uppercase;
-    color: #39ff14;
-    border: 1px solid rgba(57,255,20,0.3);
-    padding: 3px 12px;
-    border-radius: 20px;
-    margin-bottom: 10px;
-    background: rgba(57,255,20,0.05);
-  }
-
-  .ascii-title {
-    font-size: clamp(1.4rem, 3.5vw, 2rem);
-    font-weight: 900;
-    color: #f0f0f0;
-    margin: 0 0 6px;
-    line-height: 1.1;
-    letter-spacing: -0.5px;
-  }
-
-  .ascii-subtitle {
-    font-size: 0.85rem;
-    color: #888;
-    line-height: 1.4;
-    margin: 0 0 12px;
-  }
-
-  .ascii-features-row {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 8px;
-  }
-
-  .ascii-chip {
-    font-family: monospace;
-    font-size: 0.65rem;
-    font-weight: 700;
-    letter-spacing: 0.5px;
-    color: #39ff14;
-    border: 1px solid rgba(57,255,20,0.2);
-    padding: 3px 10px;
-    border-radius: 6px;
-    background: rgba(57,255,20,0.04);
-  }
-
-  .ascii-tool-section {
-    border-top: 1px solid rgba(255,255,255,0.06);
-  }
-</style>

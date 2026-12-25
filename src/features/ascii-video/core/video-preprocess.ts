@@ -10,15 +10,15 @@ export interface ValidationResult {
 
 export async function validateVideo(file: File): Promise<ValidationResult> {
   if (!ALLOWED_TYPES.includes(file.type)) {
-    return { valid: false, error: `Formato no válido. Permitidos: .mp4, .webm` };
+    return { valid: false, error: 'That format does not work here. Use MP4 or WebM.' };
   }
   if (file.size > MAX_SIZE) {
-    return { valid: false, error: `Archivo demasiado grande. Máx: 25 MB` };
+    return { valid: false, error: 'That file is too large. The limit is 25 MB.' };
   }
 
   const duration = await getVideoDuration(file);
   if (duration > MAX_DURATION) {
-    return { valid: false, error: `Video demasiado largo. Máx: ${MAX_DURATION}s (actual: ${duration.toFixed(1)}s)` };
+    return { valid: false, error: `That video lasts ${duration.toFixed(1)} seconds. The limit is ${MAX_DURATION}.` };
   }
 
   return { valid: true, duration };
@@ -35,7 +35,7 @@ function getVideoDuration(file: File): Promise<number> {
     };
     video.onerror = () => {
       URL.revokeObjectURL(url);
-      reject(new Error('No se pudo leer el video'));
+      reject(new Error('The video could not be read.'));
     };
     video.src = url;
   });
