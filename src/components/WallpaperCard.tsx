@@ -110,17 +110,6 @@ export const WallpaperCard: React.FC<WallpaperCardProps> = ({
             {wallpaper.width}×{wallpaper.height}
           </span>
         </div>
-
-        <div className="mt-3 flex items-center justify-between font-mono text-[11px] text-gray-500">
-          <div className="flex items-center gap-1.5">
-            <Heart className="h-3.5 w-3.5 text-brutal-neon-pink" />
-            <span>{wallpaper.likes.toLocaleString()}</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <Download className="h-3.5 w-3.5 text-brutal-neon-green" />
-            <span>{wallpaper.downloads.toLocaleString()}</span>
-          </div>
-        </div>
       </div>
     </motion.div>
   );

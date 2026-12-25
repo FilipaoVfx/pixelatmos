@@ -52,17 +52,21 @@ const canonicalUrl = 'https://pixelatmos.com/svg-optimizer/';
   <Breadcrumbs items={[{ name: 'Creative Tools', href: '/creative-tools/' }, { name: 'SVG Tools', href: '/svg-tools/' }, { name: 'SVG Optimizer' }]} />
 
   <!-- Hero -->
-  <section class="mb-6 border-2 border-black bg-brutal-dark-bg px-6 py-5 shadow-brutal md:px-8">
+  <section class="mb-5">
     <h1 class="font-brutal text-2xl font-black uppercase tracking-tight text-white md:text-3xl">
       SVG <span class="text-brutal-neon-green">Optimizer</span>
     </h1>
-    <p class="mt-2 font-mono text-xs text-gray-400">Smaller files, identical output · compare before you download.</p>
-    <p class="mt-1.5 font-mono text-[11px] uppercase tracking-wide text-brutal-neon-green">100% in your browser · no signup · your files never leave your device · free</p>
+    <p class="mt-2 text-[15px] text-gray-200">Smaller files, identical output · compare before you download.</p>
+    <p class="mt-1 text-[14px] text-gray-400">100% in your browser · no signup · your files never leave your device · free</p>
   </section>
 
+  <SvgOptimizer client:only="react">
+    <div slot="fallback" class="mb-3 grid h-[40svh] min-h-[270px] lg:h-[clamp(320px,58vh,660px)] place-items-center rounded-[3px] border-2 border-[#34344a] bg-[#050607] text-[15px] text-gray-300">Loading the tool…</div>
+  </SvgOptimizer>
+
   <!-- Front-loaded definition: the most citable passage on the page. -->
-  <section class="mb-8 border-l-4 border-brutal-neon-green bg-brutal-dark-bg px-5 py-4">
-    <p class="font-mono text-[13px] leading-relaxed text-gray-300">
+  <section class="mx-auto mt-12 max-w-3xl border-l-4 border-brutal-neon-green bg-brutal-dark-bg px-5 py-4">
+    <p class="text-[15px] leading-relaxed text-gray-300">
       <strong class="text-white">The SVG Optimizer is a free browser tool that reduces SVG file size without changing how the graphic looks.</strong>
       Files exported from Illustrator, Figma or Inkscape carry editor metadata, XML prolog, comments
       and coordinates with a dozen decimal places — none of which the browser needs. This strips that
@@ -71,7 +75,6 @@ const canonicalUrl = 'https://pixelatmos.com/svg-optimizer/';
     </p>
   </section>
 
-  <SvgOptimizer client:only="react" />
 
   <!-- How it works -->
   <section class="mx-auto mt-12 max-w-3xl">

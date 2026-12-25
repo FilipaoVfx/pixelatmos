@@ -52,17 +52,21 @@ const canonicalUrl = 'https://pixelatmos.com/3d-text-generator/';
   <Breadcrumbs items={[{ name: 'Creative Tools', href: '/creative-tools/' }, { name: '3D Tools', href: '/3d-tools/' }, { name: '3D Text Generator' }]} />
 
   <!-- Hero -->
-  <section class="mb-6 border-2 border-black bg-brutal-dark-bg px-6 py-5 shadow-brutal md:px-8">
+  <section class="mb-5">
     <h1 class="font-brutal text-2xl font-black uppercase tracking-tight text-white md:text-3xl">
       3D <span class="text-brutal-neon-yellow">Text Generator</span>
     </h1>
-    <p class="mt-2 font-mono text-xs text-gray-400">Type a word · pick a material · orbit · export.</p>
-    <p class="mt-1.5 font-mono text-[11px] uppercase tracking-wide text-brutal-neon-yellow">100% in your browser · no signup · no watermark · free</p>
+    <p class="mt-2 text-[15px] text-gray-200">Type a word · pick a material · orbit · export.</p>
+    <p class="mt-1 text-[14px] text-gray-400">100% in your browser · no signup · no watermark · free</p>
   </section>
 
+  <Text3DGenerator client:only="react">
+    <div slot="fallback" class="mb-3 grid h-[40svh] min-h-[270px] lg:h-[clamp(320px,58vh,660px)] place-items-center rounded-[3px] border-2 border-[#34344a] bg-[#050607] text-[15px] text-gray-300">Loading the tool…</div>
+  </Text3DGenerator>
+
   <!-- Front-loaded definition: the most citable passage on the page. -->
-  <section class="mb-8 border-l-4 border-brutal-neon-yellow bg-brutal-dark-bg px-5 py-4">
-    <p class="font-mono text-[13px] leading-relaxed text-gray-300">
+  <section class="mx-auto mt-12 max-w-3xl border-l-4 border-brutal-neon-yellow bg-brutal-dark-bg px-5 py-4">
+    <p class="text-[15px] leading-relaxed text-gray-300">
       <strong class="text-white">The 3D Text Generator turns a word into a real 3D object in your browser.</strong>
       Type up to twelve characters, pick a material — neon, chrome, gold, glass — and the letters are
       extruded into geometry you can orbit and light. Export a PNG for a mockup, or a GLB model to
@@ -71,7 +75,6 @@ const canonicalUrl = 'https://pixelatmos.com/3d-text-generator/';
     </p>
   </section>
 
-  <Text3DGenerator client:only="react" />
 
   <!-- How it works -->
   <section class="mx-auto mt-12 max-w-3xl">

@@ -39,12 +39,15 @@ export function useAsciiGenerator() {
 
   const generate = useCallback(async (file: File) => {
     // Clean up previous run
+    abortRef.current.aborted = true;
     workerRef.current?.terminate();
-    abortRef.current = { aborted: false };
+    const run = { aborted: false };
+    abortRef.current = run;
 
-    // --- Validate ---
-    setState({ ...INITIAL_STATE, status: 'validating' });
-    const validation = await validateVideo(file);
+    // --- Validate ---  The last drawing stays on screen while a new one is made.
+    setState((s) => ({ ...s, status: 'validating', progress: 0, error: undefined }));
+    const validation = await validateVideo(file).catch((e: unknown) => ({ valid: false, error: e instanceof Error ? e.message : 'The video could not be read.' }));
+    if (run.aborted) return;
     if (!validation.valid) {
       setState({ ...INITIAL_STATE, status: 'error', error: validation.error });
       return;
@@ -58,16 +61,16 @@ export function useAsciiGenerator() {
         file,
         config,
         (p) => setState((s) => ({ ...s, progress: p * 0.5 })), // 0-50%
-        abortRef.current,
+        run,
       );
     } catch (err: unknown) {
-      if (abortRef.current.aborted) return;
-      const msg = err instanceof Error ? err.message : 'Error extrayendo frames';
+      if (run.aborted) return;
+      const msg = err instanceof Error ? err.message : 'The frames could not be read.';
       setState((s) => ({ ...s, status: 'error', error: msg }));
       return;
     }
 
-    if (abortRef.current.aborted) return;
+    if (run.aborted) return;
 
     // --- Convert via Worker ---
     setState((s) => ({ ...s, status: 'converting', progress: 50 }));
@@ -119,7 +122,7 @@ export function useAsciiGenerator() {
     };
 
     worker.onerror = (err) => {
-      setState((s) => ({ ...s, status: 'error', error: err.message || 'Worker crash' }));
+      setState((s) => ({ ...s, status: 'error', error: err.message || 'The drawing stopped. Try again.' }));
     };
   }, [config]);
 

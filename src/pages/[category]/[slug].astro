@@ -4,7 +4,7 @@ import AppLayout from '../../layouts/AppLayout.astro';
 import { WallpaperService } from '../../services/wallpaperService';
 import { wallpaperSlug, wallpaperPath } from '../../utils/wallpaper';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
-import { Download, ArrowLeft, Layers, Monitor, Heart, ExternalLink, Link2 } from 'lucide-react';
+import { Download, ArrowLeft, Layers, Monitor, ExternalLink, Link2 } from 'lucide-react';
 
 export async function getStaticPaths() {
   const wallpapers = await WallpaperService.getAllWallpapers();
@@ -54,10 +54,6 @@ const imageObjectSchema = {
   creator: { '@type': 'Organization', name: 'Pixelatmos', url: 'https://pixelatmos.com' },
   creditText: 'Pixelatmos — FilipaoVfx',
   copyrightNotice: `© ${new Date().getFullYear()} Pixelatmos (FilipaoVfx)`,
-  interactionStatistic: [
-    { '@type': 'InteractionCounter', interactionType: 'https://schema.org/DownloadAction', userInteractionCount: wallpaper.downloads || 0 },
-    { '@type': 'InteractionCounter', interactionType: 'https://schema.org/LikeAction', userInteractionCount: wallpaper.likes || 0 },
-  ],
 };
 
 const chip = 'flex items-center gap-1.5 border-2 border-white/15 px-3 py-1.5 font-mono text-[11px] font-bold uppercase tracking-wide text-gray-300';
@@ -114,8 +110,6 @@ const chip = 'flex items-center gap-1.5 border-2 border-white/15 px-3 py-1.5 fon
           <span class={chip}><Layers className="h-3.5 w-3.5 text-brutal-neon-cyan" />{wallpaper.category}</span>
           <span class={chip}><Monitor className="h-3.5 w-3.5 text-brutal-neon-cyan" />{resolution}</span>
           <span class={chip}>{format}</span>
-          <span class={chip}><Heart className="h-3.5 w-3.5 text-brutal-neon-pink" />{wallpaper.likes ?? 0}</span>
-          <span class={chip}><Download className="h-3.5 w-3.5 text-brutal-neon-green" />{wallpaper.downloads ?? 0}</span>
         </div>
       </div>
 

@@ -2,18 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AuroglyphEngine, RecordingCancelled, RecordingUnsupported, type Media } from '../engine';
 import { track } from '../../../lib/track';
 import { cleanWord, MAX_WORD } from '../text';
+import { ToolShell, type SaveItem } from '../../../components/tool/ToolShell';
+import { Choice, plain, Toggle, WordField } from '../../../components/tool/controls';
 import { DURATION, FINAL_TIME, HEIGHT, PHASES, WIDTH } from '../timeline';
 
 type Source = 'word' | 'camera' | 'file';
 
-const LOOKS = ['Color', 'Amber', 'Heat', 'Ink'];
+const LOOKS = ['Color', 'Amber', 'Heat', 'Ink'].map((name, id) => ({ id, name }));
 const DEFAULT_WORD = 'SIGNAL';
-
-const button =
-  'min-h-[44px] touch-manipulation border-2 px-3 py-2 font-brutal text-xs font-black uppercase tracking-wide transition-colors disabled:cursor-default disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
-const idle = 'border-white/20 text-gray-200 hover:border-brutal-neon-cyan';
-const active = 'border-brutal-neon-cyan bg-brutal-neon-cyan/15 text-white';
-const primary = 'border-black bg-brutal-neon-cyan text-black shadow-brutal-sm hover:bg-white';
 
 function makeVideo(): HTMLVideoElement {
   const v = document.createElement('video');
@@ -267,174 +263,69 @@ export function AuroglyphLab() {
   const locked = recording || busy;
   const shareable = !!clip && canShare(clip);
 
+  const pick = (on: boolean) => `${plain} border-2 ${on ? 'border-brutal-neon-cyan !bg-[#003d3f] text-brutal-neon-cyan' : 'border-transparent'}`;
+  const save: SaveItem[] = [
+    ...(clip && shareable ? [{ name: 'Share the clip', run: share }] : []),
+    ...(clip ? [{ name: 'Save the clip', note: clip.name.split('.').pop()!.toUpperCase(), run: saveClip }] : []),
+    { name: clip ? 'Record again' : 'Record a clip', note: '8 seconds', run: record },
+    { name: 'Save as wallpaper', note: 'PNG', run: saveStill },
+  ];
+
   return (
-    <div data-clarity-mask="true" className="mx-auto flex max-w-4xl flex-col items-center gap-6 md:flex-row md:items-start md:justify-center md:gap-10">
-      <div className="w-full shrink-0" style={{ maxWidth: 'max(230px, 35svh)' }}>
-        <canvas
-          ref={canvasRef}
-          width={WIDTH}
-          height={HEIGHT}
-          role="img"
-          aria-label="Live preview: the picture turns into glowing characters"
-          onPointerMove={aim}
-          onPointerDown={aim}
-          onPointerLeave={releaseLamp}
-          onPointerCancel={releaseLamp}
-          className="block w-full border-[3px] border-brutal-neon-cyan bg-brutal-dark-deeper shadow-brutal"
-          style={{ aspectRatio: '9 / 16', touchAction: 'pan-y' }}
-        />
-        <div className="mt-3 grid grid-cols-4 gap-1" role="group" aria-label="Moments of the clip">
-          {PHASES.map((phase, i) => (
-            <button
-              key={phase.label}
-              ref={(el) => {
-                phaseRefs.current[i] = el;
-              }}
-              type="button"
-              disabled={recording}
-              onClick={() => engineRef.current?.seek(phase.jump)}
-              className="min-h-[44px] touch-manipulation text-left font-mono text-[11px] text-gray-400 hover:text-white"
-            >
-              <span
-                aria-hidden="true"
-                className="mb-1.5 block h-1"
-                style={{ background: 'linear-gradient(90deg, #00fff9 var(--progress, 0%), #34344f var(--progress, 0%))' }}
-              />
-              {phase.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="flex w-full min-w-0 max-w-md flex-col gap-5">
-        <label className="grid gap-2 font-brutal text-xs font-black uppercase tracking-wide text-white" htmlFor="auroglyph-word">
-          Type your name
-          <input
-            id="auroglyph-word"
-            type="text"
-            value={word}
-            maxLength={MAX_WORD}
-            disabled={recording}
-            autoComplete="off"
-            spellCheck={false}
-            onFocus={(e) => e.currentTarget.select()}
-            onChange={(e) => {
-              setWord(e.target.value);
-              changed();
-            }}
-            className="w-full border-[3px] border-brutal-neon-cyan bg-brutal-dark-deeper px-3 py-3 font-brutal text-xl font-black uppercase text-white outline-none focus-visible:border-white"
-          />
-        </label>
-
-        <div className="grid grid-cols-3 gap-2" role="group" aria-label="What to transform">
-          <button type="button" disabled={locked} aria-pressed={source === 'word'} onClick={showWord} className={`${button} ${source === 'word' ? active : idle}`}>
-            3D name
-          </button>
-          <button type="button" disabled={locked} aria-pressed={source === 'camera'} onClick={startCamera} className={`${button} ${source === 'camera' ? active : idle}`}>
-            Camera
-          </button>
-          <button type="button" disabled={locked} aria-pressed={source === 'file'} onClick={() => fileRef.current?.click()} className={`${button} ${source === 'file' ? active : idle}`}>
-            Photo<span className="max-[420px]:hidden"> / video</span>
-          </button>
-          <input
-            ref={fileRef}
-            id="auroglyph-file"
-            type="file"
-            accept="image/*,video/*"
-            aria-label="Choose a photo or video"
-            className="hidden"
-            onChange={(e) => {
-              void openFile(e.target.files?.[0]);
-              e.target.value = '';
-            }}
-          />
-        </div>
-        <p className="-mt-2 font-mono text-[12px] leading-relaxed text-gray-400">
-          {source === 'word' ? 'Drag across the picture to move the light.' : 'Your picture stays on your device.'}
-        </p>
-
-        {source !== 'word' && (
-          <label className="flex min-h-[44px] cursor-pointer items-center gap-3 font-mono text-[13px] text-gray-200">
-            <input
-              id="auroglyph-spell"
-              type="checkbox"
-              checked={spell}
-              disabled={recording}
-              onChange={(e) => {
-                setSpell(e.target.checked);
-                engineRef.current?.setSpell(e.target.checked);
-                changed();
-              }}
-              className="h-5 w-5 accent-[#00fff9]"
-            />
-            Write the picture with my name
-          </label>
-        )}
-
-        <div className="grid grid-cols-4 gap-2" role="group" aria-label="Look">
-          {LOOKS.map((name, i) => (
-            <button
-              key={name}
-              type="button"
-              disabled={recording}
-              aria-pressed={look === i}
-              onClick={() => {
-                setLook(i);
-                engineRef.current?.setLook(i);
-                changed();
-              }}
-              className={`${button} px-1 ${look === i ? active : idle}`}
-            >
-              {name}
-            </button>
-          ))}
-        </div>
-
-        <div className="grid gap-2">
-          {clip ? (
-            <div className="grid grid-cols-2 gap-2">
-              {shareable && (
-                <button type="button" onClick={share} className={`${button} ${primary}`}>
-                  Share clip
-                </button>
-              )}
-              <button type="button" onClick={saveClip} className={`${button} ${shareable ? idle : `${primary} col-span-2`}`}>
-                Save clip
-              </button>
+    <div data-clarity-mask="true">
+      <ToolShell
+        href="/auroglyph/"
+        tall
+        save={save}
+        saveLabel={recording ? 'Recording…' : clip ? 'Your clip is ready' : 'Save or share'}
+        saveDisabled={locked}
+        onDropFile={recording ? undefined : (file) => void openFile(file)}
+        status={message || (source === 'word' ? 'Drag across the picture to move the light.' : '')}
+        privacy="Your picture stays on your device."
+        bring={
+          <>
+            <WordField label="Type your name" value={word} max={MAX_WORD} disabled={recording} onChange={(v) => { setWord(v); changed(); }} />
+            <div role="group" aria-label="What to transform" className="flex flex-1 gap-2 sm:flex-none">
+              <button type="button" disabled={locked} aria-pressed={source === 'word'} onClick={showWord} className={`${pick(source === 'word')} flex-1 whitespace-nowrap`}>3D name</button>
+              <button type="button" disabled={locked} aria-pressed={source === 'camera'} onClick={startCamera} className={`${pick(source === 'camera')} flex-1`}>Camera</button>
+              <button type="button" disabled={locked} aria-pressed={source === 'file'} onClick={() => fileRef.current?.click()} className={`${pick(source === 'file')} flex-1 whitespace-nowrap`}>Photo<span className="max-[420px]:hidden"> or video</span></button>
             </div>
-          ) : (
-            <button type="button" disabled={locked} onClick={record} className={`${button} ${primary}`}>
-              {recording ? 'Recording…' : 'Record clip'}
-            </button>
-          )}
-          <div className="grid grid-cols-2 gap-2">
-            <button type="button" disabled={locked} onClick={saveStill} className={`${button} ${idle}`}>
-              Save wallpaper
-            </button>
-            <button type="button" disabled={recording} onClick={() => play(!playing)} className={`${button} ${idle}`}>
-              {playing ? 'Pause' : 'Play'}
-            </button>
+            <input ref={fileRef} type="file" accept="image/*,video/*" aria-label="Choose a photo or video" className="hidden" onChange={(e) => { void openFile(e.target.files?.[0]); e.target.value = ''; }} />
+          </>
+        }
+        settings={
+          <>
+            <Choice label="Look" value={look} options={LOOKS} disabled={recording} onChange={(i) => { setLook(i); engineRef.current?.setLook(i); changed(); }} />
+            <button type="button" disabled={recording} onClick={() => play(!playing)} className={plain}>{playing ? 'Pause' : 'Play'}</button>
+            {source !== 'word' && <Toggle label="Write the picture with my name" on={spell} disabled={recording} onChange={(on) => { setSpell(on); engineRef.current?.setSpell(on); changed(); }} />}
+          </>
+        }
+        more={<Toggle label="Show the symbol count and signature in the clip" on={signature} disabled={recording} onChange={(on) => { setSignature(on); engineRef.current?.setSignature(on); changed(); }} />}
+      >
+        <div className="flex h-full flex-col items-center gap-1 p-2">
+          <canvas
+            ref={canvasRef}
+            width={WIDTH}
+            height={HEIGHT}
+            role="img"
+            aria-label="Live preview: the picture turns into glowing characters"
+            onPointerMove={aim}
+            onPointerDown={aim}
+            onPointerLeave={releaseLamp}
+            onPointerCancel={releaseLamp}
+            className="block min-h-0 max-w-full flex-1"
+            style={{ aspectRatio: '9 / 16', touchAction: 'pan-y' }}
+          />
+          <div className="grid w-full max-w-[400px] shrink-0 grid-cols-4 gap-1" role="group" aria-label="Moments of the clip">
+            {PHASES.map((phase, i) => (
+              <button key={phase.label} ref={(el) => { phaseRefs.current[i] = el; }} type="button" disabled={recording} onClick={() => engineRef.current?.seek(phase.jump)} className="min-h-[40px] touch-manipulation text-left text-[13px] text-gray-300 hover:text-white">
+                <span aria-hidden="true" className="mb-1 block h-1" style={{ background: 'linear-gradient(90deg, #00fff9 var(--progress, 0%), #34344f var(--progress, 0%))' }} />
+                {phase.label}
+              </button>
+            ))}
           </div>
-          <p role="status" className="min-h-[1.5em] font-mono text-[12px] leading-relaxed text-gray-300">
-            {message}
-          </p>
-          <label className="flex min-h-[44px] cursor-pointer items-center gap-3 font-mono text-[12px] text-gray-400">
-            <input
-              id="auroglyph-signature"
-              type="checkbox"
-              checked={signature}
-              disabled={recording}
-              onChange={(e) => {
-                setSignature(e.target.checked);
-                engineRef.current?.setSignature(e.target.checked);
-                changed();
-              }}
-              className="h-5 w-5 accent-[#00fff9]"
-            />
-            Show the symbol count and signature in the clip
-          </label>
         </div>
-      </div>
+      </ToolShell>
     </div>
   );
 }

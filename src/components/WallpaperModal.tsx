@@ -71,8 +71,6 @@ export const WallpaperModal: React.FC<WallpaperModalProps> = ({
                   <div className="space-y-2 font-brutal font-bold text-brutal-black">
                     <div>CATEGORÍA: {wallpaper.category}</div>
 
-                    <div>LIKES: {wallpaper.likes.toLocaleString()}</div>
-                    <div>DESCARGAS: {wallpaper.downloads.toLocaleString()}</div>
                   </div>
                 </div>
 
