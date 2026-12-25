@@ -16,13 +16,13 @@
 export const CSP = [
   "default-src 'self'",
   "img-src 'self' data: https: blob:",
-  `script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://www.clarity.ms`,
+  `script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://www.clarity.ms https://static.cloudflareinsights.com`,
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com",
   // blob: is how ASCII Lab reads the visitor's own video; without it media-src
   // falls back to default-src and every upload is blocked.
   "media-src 'self' blob:",
-  `connect-src 'self' https://cauitdpbsedajkuodsaf.supabase.co https://openrouter.ai https://*.clarity.ms https://c.bing.com`,
+  `connect-src 'self' https://cauitdpbsedajkuodsaf.supabase.co https://openrouter.ai https://*.clarity.ms https://c.bing.com https://cloudflareinsights.com`,
   `frame-src 'self'`,
   "object-src 'none'",
   "base-uri 'self'",
