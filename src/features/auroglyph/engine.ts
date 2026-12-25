@@ -1,12 +1,24 @@
 import { analyse, captionTop, CAPTION_HEIGHT, CAPTION_LOW, GRID_H, GRID_W, type Analysis } from './analyse';
 import { GLYPH, MEDIA, VERTEX, WORD } from './shaders';
 import { buildAtlas, FIELD_H, FIELD_W, wordField } from './text';
-import { columnsAt, DURATION, FINAL_TIME, HEIGHT, sweepAt, symbolsAt, WIDTH } from './timeline';
+import { columnsAt, columnsFor, DURATION, FINAL_TIME, frameFor, HEIGHT, type Letters, revealAt, sweepAt, symbols, WIDTH } from './timeline';
 
 export type Media = HTMLVideoElement | HTMLImageElement;
 export interface Clip {
   blob: Blob;
   extension: 'mp4' | 'webm';
+}
+/** How photos and videos are framed, and whether a video keeps its whole length. */
+export interface Framing {
+  /** The picture's own shape instead of a vertical frame around the subject. */
+  own: boolean;
+  /** Follow the video from start to end instead of the 8 second loop. */
+  whole: boolean;
+  letters: Letters;
+  /** Start a whole video as it is, then turn it into characters. */
+  reveal: boolean;
+  /** Fade the background of a whole video. The 8 second loop always does. */
+  isolate: boolean;
 }
 export class RecordingCancelled extends Error {}
 export class RecordingUnsupported extends Error {}
@@ -42,6 +54,8 @@ const mediaSize = (el: Media): [number, number] =>
 export class AuroglyphEngine {
   /** Called after every frame with the loop position in seconds. */
   onFrame: (time: number) => void = () => {};
+  /** Called when the frame changes shape. */
+  onShape: (width: number, height: number) => void = () => {};
 
   private canvas: HTMLCanvasElement;
   private gl: WebGL2RenderingContext;
@@ -60,6 +74,10 @@ export class AuroglyphEngine {
   private media: Media | null = null;
   private live = false;
   private lamp: [number, number] | null = null;
+  private framing: Framing = { own: false, whole: false, letters: 'small', reveal: true, isolate: false };
+  private frame: [number, number] = [WIDTH, HEIGHT];
+  /** Set while a whole video is being converted: the clock belongs to the converter. */
+  private converting: { at: number; seconds: number; look: boolean } | null = null;
 
   private glyphCount = 1;
   private level = 0;
@@ -129,7 +147,42 @@ export class AuroglyphEngine {
     this.seen = null;
     this.previousTime = DURATION;
     if (this.playing) this.time = 0;
+    this.shape();
     this.uploadAtlas();
+  }
+
+  setFraming(framing: Framing) {
+    this.framing = framing;
+    this.shape();
+    this.dirty = true;
+  }
+
+  /** Takes over the canvas for a conversion and returns the size of its pictures. */
+  beginWhole(): [number, number] {
+    this.converting = { at: 0, seconds: 0, look: true };
+    this.level = 0;
+    this.sceneW = LEVELS[0][1];
+    this.seen = null;
+    this.shape(true);
+    return [...this.frame];
+  }
+
+  /** Draws the picture the video is showing as moment `at` of a video `seconds` long. */
+  drawWhole(at: number, seconds: number, look: boolean): HTMLCanvasElement {
+    this.converting = { at, seconds, look };
+    this.draw();
+    return this.canvas;
+  }
+
+  endWhole() {
+    this.converting = null;
+    this.seen = null;
+    this.last = performance.now();
+    this.dirty = true;
+  }
+
+  stream(fps: number): MediaStream | null {
+    return 'captureStream' in this.canvas ? this.canvas.captureStream(fps) : null;
   }
 
   setLook(look: number) {
@@ -168,12 +221,15 @@ export class AuroglyphEngine {
   /** A clean still of the finished effect, without the caption. */
   snapshot(): Promise<Blob> {
     const time = this.time;
+    const { reveal } = this.framing;
     this.time = FINAL_TIME;
+    this.framing = { ...this.framing, reveal: false };
     this.draw(false);
     const blob = new Promise<Blob>((resolve, reject) => {
       this.canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('The image could not be created'))), 'image/png');
     });
     this.time = time;
+    this.framing = { ...this.framing, reveal };
     this.dirty = true;
     return blob;
   }
@@ -232,6 +288,10 @@ export class AuroglyphEngine {
   }
 
   private tick = (now: number) => {
+    if (this.converting) {
+      this.raf = requestAnimationFrame(this.tick);
+      return;
+    }
     const ms = now - this.last;
     this.last = now;
     const run = !!this.recording || (this.playing && this.visible);
@@ -275,13 +335,30 @@ export class AuroglyphEngine {
     this.slowFrames = ms > 40 ? this.slowFrames + 1 : Math.max(0, this.slowFrames - 2);
     if (this.slowFrames < 30 || this.level >= LEVELS.length - 1) return;
     this.slowFrames = 0;
-    const [width, scene] = LEVELS[++this.level];
-    this.canvas.width = width;
-    this.canvas.height = (width * 16) / 9;
-    if (scene !== this.sceneW) {
-      this.sceneW = scene;
-      this.allocateSource();
-    }
+    this.sceneW = LEVELS[++this.level][1];
+    this.shape(true);
+  }
+
+  /** Fits the canvas and the scene to the frame the current picture asks for. */
+  private shape(force = false) {
+    const [w, h] = this.media && this.framing.own ? mediaSize(this.media) : [0, 0];
+    const next = w && h ? frameFor(w, h) : ([WIDTH, HEIGHT] as [number, number]);
+    const same = next[0] === this.frame[0] && next[1] === this.frame[1];
+    if (same && !force) return;
+    this.frame = next;
+    const k = LEVELS[this.level][0] / WIDTH;
+    this.canvas.width = Math.round((next[0] * k) / 2) * 2;
+    this.canvas.height = Math.round((next[1] * k) / 2) * 2;
+    this.captionText = '';
+    this.previousTime = DURATION;
+    this.allocateSource();
+    if (!same) this.onShape(...next);
+  }
+
+  /** Size of the scene texture the characters are read from. */
+  private get scene(): [number, number] {
+    const w = Math.round((this.sceneW * this.frame[0]) / WIDTH);
+    return [w, Math.round((w * this.frame[1]) / this.frame[0])];
   }
 
   // --- GPU setup -----------------------------------------------------------
@@ -355,7 +432,7 @@ export class AuroglyphEngine {
   private allocateSource() {
     const { gl } = this;
     this.bind(0, this.res.source);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, this.sceneW, (this.sceneW * 16) / 9, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, ...this.scene, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
     gl.generateMipmap(gl.TEXTURE_2D);
   }
 
@@ -381,8 +458,8 @@ export class AuroglyphEngine {
     this.dirty = true;
   }
 
-  private uploadCaption() {
-    const text = `${symbolsAt(this.time).toLocaleString('en-US')} symbols`;
+  private uploadCaption(count: number) {
+    const text = `${count.toLocaleString('en-US')} symbols`;
     if (text === this.captionText) return;
     this.captionText = text;
     const { gl, captionCtx: g } = this;
@@ -413,7 +490,7 @@ export class AuroglyphEngine {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, el);
     gl.generateMipmap(gl.TEXTURE_2D);
 
-    if (!this.seen || performance.now() - this.seenAt > 90) {
+    if (!this.seen || (this.converting ? this.converting.look : performance.now() - this.seenAt > 90)) {
       this.seenAt = performance.now();
       this.probe.drawImage(el, 0, 0, GRID_W, GRID_H);
       const seen = analyse(this.seen, this.probe.getImageData(0, 0, GRID_W, GRID_H).data, width / height, this.live);
@@ -435,8 +512,9 @@ export class AuroglyphEngine {
     gl.uniform1i(res.media.at('B'), 3);
     gl.uniform1i(res.media.at('G'), 4);
     gl.uniform1f(res.media.at('M'), this.live ? 1 : 0);
-    gl.uniform1f(res.media.at('Q'), conf);
-    gl.uniform3f(res.media.at('C'), cropX, cropW, cropW / fill);
+    gl.uniform1f(res.media.at('Q'), this.framing.whole && !this.framing.isolate ? 0 : conf);
+    if (this.framing.own) gl.uniform3f(res.media.at('C'), 0.5, 1, 1);
+    else gl.uniform3f(res.media.at('C'), cropX, cropW, cropW / fill);
   }
 
   private drawWord() {
@@ -451,12 +529,19 @@ export class AuroglyphEngine {
   }
 
   private draw(caption = true) {
-    const { gl, res, time, sceneW } = this;
+    const { gl, res, framing } = this;
     this.dirty = false;
     if (gl.isContextLost()) return;
+    if (framing.own) this.shape(); // a video tells its size only once it has loaded
+    const [width, height] = this.frame;
+    const scene = this.scene;
+    const film = framing.whole && this.media instanceof HTMLVideoElement ? this.media : null;
+    const time = film ? (this.converting?.at ?? film.currentTime) : this.time;
+    const columns = film ? columnsFor(framing.letters, width) : Math.round((columnsAt(time) * width) / WIDTH);
+    const sweep = film ? (framing.reveal ? revealAt(time) : 1.6) : sweepAt(time);
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, res.target);
-    gl.viewport(0, 0, sceneW, (sceneW * 16) / 9);
+    gl.viewport(0, 0, ...scene);
     const [w, h] = this.media ? mediaSize(this.media) : [0, 0];
     if (this.media && w) this.drawMedia(this.media, w, h);
     else this.drawWord();
@@ -466,9 +551,14 @@ export class AuroglyphEngine {
     gl.generateMipmap(gl.TEXTURE_2D);
 
     // The caption only moves when the loop restarts.
-    if (time < this.previousTime) this.captionAt = this.live ? CAPTION_LOW : captionTop(this.seen);
+    const shrink = Math.min(1, width / WIDTH);
+    if (framing.own) this.captionAt = height - (CAPTION_HEIGHT + 30) * shrink;
+    else if (time < this.previousTime) this.captionAt = this.live ? CAPTION_LOW : captionTop(this.seen);
     this.previousTime = time;
-    this.uploadCaption();
+    this.uploadCaption(symbols(columns, sweep, width, height));
+    // In a whole video the signature waits for the last three seconds.
+    const length = this.converting?.seconds || film?.duration || 0;
+    const shown = film ? Math.max(0, Math.min(1, (time - Math.max(0, length - 3)) / 0.4)) : 1;
 
     const { glyph } = res;
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
@@ -479,13 +569,15 @@ export class AuroglyphEngine {
     gl.uniform1i(glyph.at('S'), 0);
     gl.uniform1i(glyph.at('A'), 1);
     gl.uniform1i(glyph.at('O'), 2);
-    gl.uniform1f(glyph.at('C'), columnsAt(time));
-    gl.uniform1f(glyph.at('F'), sweepAt(time));
+    gl.uniform2f(glyph.at('U'), width, height);
+    gl.uniform1f(glyph.at('E'), shown);
+    gl.uniform1f(glyph.at('C'), columns);
+    gl.uniform1f(glyph.at('F'), sweep);
     gl.uniform1f(glyph.at('N'), this.glyphCount);
     gl.uniform1f(glyph.at('T'), time);
-    gl.uniform1f(glyph.at('R'), WIDTH / sceneW);
-    gl.uniform1f(glyph.at('Q'), this.seen?.conf ?? 0);
-    gl.uniform1f(glyph.at('Y'), caption && this.signature ? this.captionAt : HEIGHT * 2);
+    gl.uniform1f(glyph.at('R'), width / scene[0]);
+    gl.uniform1f(glyph.at('Q'), film && !framing.isolate ? 0 : (this.seen?.conf ?? 0));
+    gl.uniform1f(glyph.at('Y'), caption && this.signature ? this.captionAt : height * 2);
     gl.uniform2f(glyph.at('V'), this.seen?.low ?? 0, this.seen?.high ?? 1);
     gl.uniform1i(glyph.at('W'), this.spelling ? 1 : 0);
     gl.uniform1i(glyph.at('K'), this.look);

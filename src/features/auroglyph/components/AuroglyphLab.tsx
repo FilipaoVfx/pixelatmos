@@ -1,15 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AuroglyphEngine, RecordingCancelled, RecordingUnsupported, type Media } from '../engine';
+import { AuroglyphEngine, RecordingCancelled, RecordingUnsupported, type Framing, type Media } from '../engine';
+import { convertVideo, MAX_SECONDS } from '../convert';
 import { track } from '../../../lib/track';
 import { cleanWord, MAX_WORD } from '../text';
 import { ToolShell, type SaveItem } from '../../../components/tool/ToolShell';
 import { Choice, plain, Toggle, WordField } from '../../../components/tool/controls';
-import { DURATION, FINAL_TIME, HEIGHT, PHASES, WIDTH } from '../timeline';
+import { DURATION, FINAL_TIME, HEIGHT, type Letters, PHASES, WIDTH } from '../timeline';
 
-type Source = 'word' | 'camera' | 'file';
+type Source = 'word' | 'camera' | 'photo' | 'video';
 
 const LOOKS = ['Color', 'Amber', 'Heat', 'Ink'].map((name, id) => ({ id, name }));
 const DEFAULT_WORD = 'SIGNAL';
+const FRAMING: Framing = { own: true, whole: true, letters: 'small', reveal: true, isolate: false };
+const LETTER_SIZES: { id: Letters; name: string }[] = [{ id: 'small', name: 'Small' }, { id: 'medium', name: 'Medium' }, { id: 'large', name: 'Large' }];
+const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s) % 60).padStart(2, '0')}`;
 
 function makeVideo(): HTMLVideoElement {
   const v = document.createElement('video');
@@ -48,7 +52,10 @@ export function AuroglyphLab() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<AuroglyphEngine | null>(null);
   const phaseRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const fileRef = useRef<HTMLInputElement>(null);
+  const photoRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLInputElement>(null);
+  const fileRef = useRef<File | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const urlRef = useRef<string | null>(null);
   const mediaRef = useRef<Media | null>(null);
@@ -65,6 +72,12 @@ export function AuroglyphLab() {
   const [recording, setRecording] = useState(false);
   const [clip, setClip] = useState<File | null>(null);
   const [message, setMessage] = useState('');
+  const [framing, setFraming] = useState<Framing>(FRAMING);
+  const [shape, setShape] = useState<[number, number]>([WIDTH, HEIGHT]);
+  const [length, setLength] = useState(0);
+  /** 0..1 while a whole video is being converted. */
+  const [progress, setProgress] = useState<number | null>(null);
+  const whole = source === 'video' && framing.whole;
 
   const releaseMedia = useCallback(() => {
     streamRef.current?.getTracks().forEach((t) => t.stop());
@@ -87,6 +100,7 @@ export function AuroglyphLab() {
     }
     engineRef.current = engine;
     track('auroglyph_open');
+    engine.onShape = (w, h) => setShape([w, h]);
     engine.onFrame = (time) => {
       PHASES.forEach((phase, i) => {
         const end = PHASES[i + 1]?.start ?? DURATION;
@@ -103,6 +117,7 @@ export function AuroglyphLab() {
       if (engineRef.current === engine) engine.refreshText();
     });
     return () => {
+      abortRef.current?.abort();
       engine.destroy();
       engineRef.current = null;
       releaseMedia();
@@ -133,9 +148,21 @@ export function AuroglyphLab() {
     setPlaying(on);
   };
 
+  const frameAs = (next: Source, f: Framing) => {
+    // Names and the camera keep the vertical frame they were made for.
+    engineRef.current?.setFraming({ ...f, own: f.own && (next === 'photo' || next === 'video'), whole: f.whole && next === 'video' });
+  };
+  const reframe = (patch: Partial<Framing>) => {
+    const next = { ...framing, ...patch };
+    setFraming(next);
+    frameAs(source, next);
+    changed();
+  };
+
   const showMedia = (next: Source, media: Media | null) => {
     mediaRef.current = media;
     play(true);
+    frameAs(next, framing);
     engineRef.current?.setMedia(media, next === 'camera');
     setSource(next);
     changed();
@@ -172,11 +199,12 @@ export function AuroglyphLab() {
 
   const openFile = async (file: File | undefined) => {
     if (!file) return;
+    const film = file.type.startsWith('video/') || /\.(mp4|mov|webm|m4v)$/i.test(file.name);
     setBusy(true);
     const url = URL.createObjectURL(file);
     try {
       let media: Media;
-      if (file.type.startsWith('video/')) {
+      if (film) {
         media = makeVideo();
         media.src = url;
         await media.play();
@@ -187,13 +215,45 @@ export function AuroglyphLab() {
       }
       releaseMedia();
       urlRef.current = url;
-      showMedia('file', media);
+      fileRef.current = file;
+      setLength(media instanceof HTMLVideoElement && Number.isFinite(media.duration) ? media.duration : 0);
+      showMedia(film ? 'video' : 'photo', media);
       track('auroglyph_file');
     } catch {
       URL.revokeObjectURL(url);
-      setMessage('That file could not be opened. Try a JPG, PNG or MP4.');
+      setMessage(film ? 'This browser cannot open that video. Try an MP4 (H.264).' : 'That file could not be opened. Try a JPG, PNG or MP4.');
     } finally {
       setBusy(false);
+    }
+  };
+
+  const convert = async () => {
+    const engine = engineRef.current;
+    const video = mediaRef.current;
+    const file = fileRef.current;
+    if (!engine || !file || !(video instanceof HTMLVideoElement)) return;
+    const job = new AbortController();
+    abortRef.current = job;
+    setClip(null);
+    setRecording(true);
+    setProgress(0);
+    setMessage('Converting your video. Keep this page open.');
+    try {
+      const made = await convertVideo({ engine, video, file, signal: job.signal, onProgress: setProgress });
+      const out = new File([made.blob], `${file.name.replace(/\.\w+$/, '') || 'video'}-auroglyph.${made.extension}`, { type: made.blob.type });
+      setClip(out);
+      track('auroglyph_record');
+      setMessage(`Your video is ready: ${clock(made.seconds)}, ${made.sound ? 'with sound' : 'no sound in the original'}, ${(out.size / 1048576).toFixed(1)} MB.`);
+    } catch (e) {
+      if (!(e instanceof RecordingCancelled)) console.error(e);
+      if (e instanceof RecordingCancelled) setMessage('Conversion stopped.');
+      else if (e instanceof RecordingUnsupported) setMessage('This browser cannot write video. Try Chrome, Edge or a recent Safari.');
+      else setMessage('The video could not be converted. Try an MP4 (H.264), or a shorter one.');
+    } finally {
+      abortRef.current = null;
+      setProgress(null);
+      setRecording(false);
+      if (engineRef.current && mediaRef.current === video) void video.play().catch(() => {});
     }
   };
 
@@ -263,21 +323,21 @@ export function AuroglyphLab() {
   const locked = recording || busy;
   const shareable = !!clip && canShare(clip);
 
-  const pick = (on: boolean) => `${plain} border-2 ${on ? 'border-brutal-neon-cyan !bg-[#003d3f] text-brutal-neon-cyan' : 'border-transparent'}`;
+  const pick = (on: boolean) => `${plain} !px-2 border-2 sm:!px-4 ${on ? 'border-brutal-neon-cyan !bg-[#003d3f] text-brutal-neon-cyan' : 'border-transparent'}`;
   const save: SaveItem[] = [
     ...(clip && shareable ? [{ name: 'Share the clip', run: share }] : []),
     ...(clip ? [{ name: 'Save the clip', note: clip.name.split('.').pop()!.toUpperCase(), run: saveClip }] : []),
-    { name: clip ? 'Record again' : 'Record a clip', note: '8 seconds', run: record },
-    { name: 'Save as wallpaper', note: 'PNG', run: saveStill },
+    ...(whole ? [{ name: clip ? 'Convert again' : 'Convert the whole video', note: clock(Math.min(length, MAX_SECONDS)), run: convert }] : [{ name: clip ? 'Record again' : 'Record a clip', note: '8 seconds', run: record }]),
+    { name: whole ? 'Save this frame' : 'Save as wallpaper', note: 'PNG', run: saveStill },
   ];
 
   return (
     <div data-clarity-mask="true">
       <ToolShell
         href="/auroglyph/"
-        tall
+        tall={shape[1] > shape[0]}
         save={save}
-        saveLabel={recording ? 'Recording…' : clip ? 'Your clip is ready' : 'Save or share'}
+        saveLabel={progress !== null ? `Converting ${Math.round(progress * 100)}%` : recording ? 'Recording…' : clip ? (whole ? 'Your video is ready' : 'Your clip is ready') : whole ? 'Convert or save' : 'Save or share'}
         saveDisabled={locked}
         onDropFile={recording ? undefined : (file) => void openFile(file)}
         status={message || (source === 'word' ? 'Drag across the picture to move the light.' : '')}
@@ -285,24 +345,31 @@ export function AuroglyphLab() {
         bring={
           <>
             <WordField label="Type your name" value={word} max={MAX_WORD} disabled={recording} onChange={(v) => { setWord(v); changed(); }} />
-            <div role="group" aria-label="What to transform" className="flex flex-1 gap-2 sm:flex-none">
-              <button type="button" disabled={locked} aria-pressed={source === 'word'} onClick={showWord} className={`${pick(source === 'word')} flex-1 whitespace-nowrap`}>3D name</button>
-              <button type="button" disabled={locked} aria-pressed={source === 'camera'} onClick={startCamera} className={`${pick(source === 'camera')} flex-1`}>Camera</button>
-              <button type="button" disabled={locked} aria-pressed={source === 'file'} onClick={() => fileRef.current?.click()} className={`${pick(source === 'file')} flex-1 whitespace-nowrap`}>Photo<span className="max-[420px]:hidden"> or video</span></button>
+            <div role="group" aria-label="What to transform" className="grid w-full grid-cols-4 gap-2 sm:w-auto">
+              <button type="button" disabled={locked} aria-pressed={source === 'word'} onClick={showWord} className={pick(source === 'word')}>Name</button>
+              <button type="button" disabled={locked} aria-pressed={source === 'camera'} onClick={startCamera} className={pick(source === 'camera')}>Camera</button>
+              <button type="button" disabled={locked} aria-pressed={source === 'photo'} onClick={() => photoRef.current?.click()} className={pick(source === 'photo')}>Photo</button>
+              <button type="button" disabled={locked} aria-pressed={source === 'video'} onClick={() => videoRef.current?.click()} className={pick(source === 'video')}>Video</button>
             </div>
-            <input ref={fileRef} type="file" accept="image/*,video/*" aria-label="Choose a photo or video" className="hidden" onChange={(e) => { void openFile(e.target.files?.[0]); e.target.value = ''; }} />
+            <input ref={photoRef} type="file" accept="image/*" aria-label="Choose a photo" className="hidden" onChange={(e) => { void openFile(e.target.files?.[0]); e.target.value = ''; }} />
+            <input ref={videoRef} type="file" accept="video/*" aria-label="Choose a video" className="hidden" onChange={(e) => { void openFile(e.target.files?.[0]); e.target.value = ''; }} />
+            {progress !== null && <button type="button" onClick={() => abortRef.current?.abort()} className="min-h-[46px] rounded-[3px] border-2 border-[#ff0080] px-4 text-[15px] font-medium text-white hover:bg-[#ff0080]/20">Cancel</button>}
           </>
         }
         settings={
           <>
+            {source === 'video' && <Choice label="Length" value={framing.whole ? 'whole' : 'clip'} disabled={recording} options={[{ id: 'whole', name: length ? `Whole video, ${clock(Math.min(length, MAX_SECONDS))}` : 'Whole video' }, { id: 'clip', name: '8 second clip' }]} onChange={(v) => reframe({ whole: v === 'whole' })} />}
+            {(source === 'video' || source === 'photo') && <Choice label="Shape" value={framing.own ? 'own' : 'tall'} disabled={recording} options={[{ id: 'own', name: 'Same as mine' }, { id: 'tall', name: 'Vertical, for TikTok' }]} onChange={(v) => reframe({ own: v === 'own' })} />}
+            {whole && <Choice label="Letters" value={framing.letters} disabled={recording} options={LETTER_SIZES} onChange={(letters) => reframe({ letters })} />}
+            {whole && length > MAX_SECONDS && <p className="text-[14px] text-brutal-neon-yellow">Only the first {MAX_SECONDS / 60} minutes will be converted.</p>}
             <Choice label="Look" value={look} options={LOOKS} disabled={recording} onChange={(i) => { setLook(i); engineRef.current?.setLook(i); changed(); }} />
             <button type="button" disabled={recording} onClick={() => play(!playing)} className={plain}>{playing ? 'Pause' : 'Play'}</button>
             {source !== 'word' && <Toggle label="Write the picture with my name" on={spell} disabled={recording} onChange={(on) => { setSpell(on); engineRef.current?.setSpell(on); changed(); }} />}
           </>
         }
-        more={<Toggle label="Show the symbol count and signature in the clip" on={signature} disabled={recording} onChange={(on) => { setSignature(on); engineRef.current?.setSignature(on); changed(); }} />}
+        more={<>{whole && <Toggle label="Start as the original, then turn into characters" on={framing.reveal} disabled={recording} onChange={(reveal) => reframe({ reveal })} />}{whole && <Toggle label="Fade the background behind the subject" on={framing.isolate} disabled={recording} onChange={(isolate) => reframe({ isolate })} />}<Toggle label="Show the symbol count and signature in the clip" on={signature} disabled={recording} onChange={(on) => { setSignature(on); engineRef.current?.setSignature(on); changed(); }} /></>}
       >
-        <div className="flex h-full flex-col items-center gap-1 p-2">
+        <div className="flex h-full flex-col items-center justify-center gap-1 p-2">
           <canvas
             ref={canvasRef}
             width={WIDTH}
@@ -313,10 +380,11 @@ export function AuroglyphLab() {
             onPointerDown={aim}
             onPointerLeave={releaseLamp}
             onPointerCancel={releaseLamp}
-            className="block min-h-0 max-w-full flex-1"
-            style={{ aspectRatio: '9 / 16', touchAction: 'pan-y' }}
+            className="mx-auto block max-h-full min-h-0 max-w-full"
+            style={{ aspectRatio: `${shape[0]} / ${shape[1]}`, touchAction: 'pan-y' }}
           />
-          <div className="grid w-full max-w-[400px] shrink-0 grid-cols-4 gap-1" role="group" aria-label="Moments of the clip">
+          {progress !== null && <div aria-hidden="true" className="h-1.5 w-full shrink-0 bg-[#23232e]"><div className="h-full bg-brutal-neon-green" style={{ width: `${progress * 100}%` }} /></div>}
+          <div className={`grid w-full max-w-[400px] shrink-0 grid-cols-4 gap-1 ${whole ? 'hidden' : ''}`} role="group" aria-label="Moments of the clip">
             {PHASES.map((phase, i) => (
               <button key={phase.label} ref={(el) => { phaseRefs.current[i] = el; }} type="button" disabled={recording} onClick={() => engineRef.current?.seek(phase.jump)} className="min-h-[40px] touch-manipulation text-left text-[13px] text-gray-300 hover:text-white">
                 <span aria-hidden="true" className="mb-1 block h-1" style={{ background: 'linear-gradient(90deg, #00fff9 var(--progress, 0%), #34344f var(--progress, 0%))' }} />
