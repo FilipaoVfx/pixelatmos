@@ -36,14 +36,16 @@ export interface DailyPiece {
 
 const PLAYERS = ['daily-cosmos', 'daily-gems', 'daily-aquarium', 'daily-betta']; // the last one draws the first bettas
 export const DAILY_PAGE = 24;
+/** The first bettas were made before every piece came in both styles. */
+export const hasStyles = (piece: Pick<DailyPiece, 'player'>) => piece.player !== 'daily-betta';
 export const dailyPath = (slug: string) => `/daily/${slug}/`;
 export const dailyLivePath = (slug: string) => `/daily/live/${slug}/`;
 
 /** Address of the player with the recipe inside, base64url. */
-export function dailyPlayerUrl(piece: Pick<DailyPiece, 'player' | 'recipe'>, fps: 30 | 60): string {
+export function dailyPlayerUrl(piece: Pick<DailyPiece, 'player' | 'recipe'>, fps: 30 | 60, classic = false): string {
   const player = PLAYERS.includes(piece.player) ? piece.player : PLAYERS[0];
   const recipe = btoa(JSON.stringify(piece.recipe)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  return `/players/${player}.html?fondo&fps=${fps === 60 ? 1 : 0}&g=${recipe}`;
+  return `/players/${player}.html?fondo&fps=${fps === 60 ? 1 : 0}${classic ? '&estilo=1' : ''}&g=${recipe}`;
 }
 
 /** Newest first. `before` is the created_at of the last piece already shown. */
