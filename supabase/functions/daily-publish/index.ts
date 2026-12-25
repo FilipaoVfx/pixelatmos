@@ -9,7 +9,7 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
 const PUBLIC_KEY = 'DyvxhhxhLNxORovJ1iLxYFkKbV0/hGqxYMQ+i55IEFk=';
-const THEMES: Record<string, string> = { cosmos: 'daily-cosmos', gems: 'daily-gems', betta: 'daily-betta' };
+const THEMES: Record<string, string> = { cosmos: 'daily-cosmos', gems: 'daily-gems', betta: 'daily-aquarium' };
 const PER_DAY = 12;
 /** One featured piece a week. These are the only ones search engines may index. */
 const FEATURE_EVERY = 6 * 864e5;
