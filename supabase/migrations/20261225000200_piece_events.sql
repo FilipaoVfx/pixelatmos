@@ -4,7 +4,7 @@
 create table if not exists public.piece_events (
   day date not null,
   piece text not null check (length(piece) between 2 and 90),
-  action text not null check (action in ('view','watch','card','fullscreen','copy','still','clip','live','projector','name','camera','upload','record','share')),
+  action text not null check (action in ('view','watch','card','fullscreen','copy','still','clip','live','projector','name','camera','upload','record','share','silk','classic')),
   device text not null check (device in ('phone','tablet','computer')),
   country text not null check (country ~ '^[A-Z0-9]{2}$'),
   source text not null check (length(source) <= 12),

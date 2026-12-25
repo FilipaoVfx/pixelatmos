@@ -4,7 +4,7 @@
  * (see src/pages/api/event.ts). Visitors who send Do Not Track or Global
  * Privacy Control are not counted.
  */
-export const ACTIONS = ['view', 'watch', 'card', 'fullscreen', 'copy', 'still', 'clip', 'live', 'projector', 'name', 'camera', 'upload', 'record', 'share'] as const;
+export const ACTIONS = ['view', 'watch', 'card', 'fullscreen', 'copy', 'still', 'clip', 'live', 'projector', 'name', 'camera', 'upload', 'record', 'share', 'silk', 'classic'] as const;
 export type Action = (typeof ACTIONS)[number];
 
 const HOSTS = ['pixelatmos.com', 'www.pixelatmos.com'];
@@ -98,11 +98,13 @@ export function watchPage(): void {
   }
   if (wallpaper) return;
   document.addEventListener('click', (e) => {
-    const el = (e.target as Element | null)?.closest?.('a[href], button[id]');
+    const el = (e.target as Element | null)?.closest?.('a[href], button[id], button[data-style]');
     if (!el) return;
     if (here?.startsWith('daily/')) {
       if (el.id === 'full') return pulse(here, 'fullscreen');
       if (el.id === 'copy') return pulse(here, 'copy');
+      const style = el.getAttribute('data-style');
+      if (style) return pulse(here, style === '1' ? 'classic' : 'silk');
       if (/\.(jpe?g|png|webp)$/.test(el.getAttribute('href') ?? '')) return pulse(here, 'still');
     }
     if (!(el instanceof HTMLAnchorElement) || el.origin !== location.origin) return;

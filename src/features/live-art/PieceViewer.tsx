@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { artPath, PIECES, playerUrl } from '../../data/live-art';
 import { livePath } from '../../data/bettas';
+import { pulse } from '../../lib/pulse';
 import { track } from '../../lib/track';
 
 /** What the players in public/players/ expose; the same calls Lively Wallpaper makes. */
@@ -114,6 +115,7 @@ export function PieceViewer({ slug }: { slug: string }) {
   const choose = (key: string, name: string, index: number) => {
     setChoice((c) => ({ ...c, [key]: index }));
     player()?.livelyPropertyListener?.(name, index);
+    if (key === 'style') pulse(slug, index ? 'classic' : 'silk');
     setMessage('');
   };
 
