@@ -31,6 +31,9 @@ export interface SwimLook {
   facing: 1 | -1;
 }
 
+/** The tail shapes betta keepers name. Without one, a fish is a veiltail. */
+export type BettaTail = 'veiltail' | 'halfmoon' | 'crowntail' | 'doubletail' | 'plakat' | 'dumbo';
+
 export interface VeilFish {
   body: string;
   belly: string;
@@ -47,6 +50,7 @@ export interface VeilFish {
   phase: number;
   /** Softer body and longer waves in the cloth; 1 when absent. */
   flow?: number;
+  tail?: BettaTail;
 }
 
 /** Calm veiltails on light paper. They do not react to anything. */
